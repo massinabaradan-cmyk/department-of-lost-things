@@ -1,0 +1,18 @@
+// Picking up, dropping, breaking. A drop is a blow and a few smaller ones, so a cup sounds like it rolls to rest.
+import { sound } from '../synth.js';
+import { WOOD, METAL, GLASS, PLASTIC, thud, snap, rub, crumbs, tumble } from './stuff.js';
+const drop = (name, make, o) => sound(`drop_${name}`, { sec: .8, vars: 4, range: 18, make, ...o });
+sound('grab_light', { sec: .2, vars: 4, db: -5, range: 8, make(S) { rub(S, S.near(1900, .2), .07, .6); snap(S, S.near(1300, .15), .014, .8, .035); thud(S, 190, .025, .5, .035); } });
+sound('grab_heavy', { sec: .45, vars: 4, db: -2, range: 10, make(S) { rub(S, 800, .16, .5); thud(S, S.near(85, .1), .08, 1, .06); S.noise(.24).bp(420, .8).env([[0, 0], [.06, 1], [.24, 0]]).at(.1, .3); S.voice(.2, { say: [[0, 'h', .5], [.03, 'x', 1], [.14, '_', 0]], f0: [[0, 170], [.2, S.near(210, .1)]], air: .5 }).at(.07, .22); } });
+sound('throw', { sec: .4, vars: 4, db: -4, make(S) { const f = S.near(900, .15); S.noise(.32).bp([[0, f * .5], [.1, f * 1.7], [.32, f * .6]], 1.3).env([[0, 0], [.09, 1], [.32, 0]], 1.5).at(0, 1); rub(S, 2400, .06, .15); } });
+drop('plastic', (S) => { const f = S.near(620, .16); tumble(S, (t, g) => { S.modes(.15, S.near(f, .06), PLASTIC, { hit: .0007 }).at(t, g); snap(S, 2600, .008, g * .4, t); }, 3, .12); thud(S, 140, .03, .4); });
+drop('wood', (S) => { const f = S.near(260, .16); tumble(S, (t, g) => { S.modes(.3, S.near(f, .07), WOOD, { hit: .0011, k: 1.2 }).at(t, g); snap(S, 1500, .01, g * .3, t); }, 2, .12); thud(S, 95, .06, .6); });
+drop('metal', (S) => { const f = S.near(560, .2); tumble(S, (t, g) => { S.modes(1, S.near(f, .03), METAL, { hit: .0006, off: .02 }).at(t, g); snap(S, 4000, .008, g * .4, t); }, 3, .15, .5); thud(S, 120, .04, .4); }, { sec: 1.3 });
+drop('glass', (S) => { const f = S.near(1900, .12); tumble(S, (t, g) => { S.modes(.6, S.near(f, .02), GLASS, { hit: .0003 }).at(t, g); snap(S, 6000, .005, g * .3, t); }, 3, .1, .55); }, { sec: .9 });
+drop('paper', (S) => { rub(S, 1800, .14, .35, 0, .5); S.noise(.07).bp(1100, .5).decay(.05, .003).at(.05, .9); crumbs(S, 3200, .2, 500, .5, .06, .5); }, { sec: .4 });
+drop('soft', (S) => { thud(S, S.near(80, .15), .07, .8); S.noise(.18).lp(S.near(520, .15)).decay(.12, .006).at(0, 1); rub(S, 1300, .14, .1, .04); }, { sec: .4 });
+drop('heavy', (S) => { thud(S, S.near(42, .1), .3, 1); S.noise(.25).lp(420).decay(.2, .002).at(0, .8); S.modes(.6, S.near(150, .1), METAL, { hit: .004, k: .5 }).at(0, .35); crumbs(S, 1300, .35, 260, .25, .06); S.modes(.3, 210, WOOD, { hit: .002 }).at(S.near(.17), .3); }, { sec: .9, db: 3, range: 28 });
+sound('item_break', { sec: 1.1, vars: 3, db: 2, range: 24, make(S) { S.noise(.12).hp(900).decay(.07).at(0, 1); thud(S, 130, .05, .7); for (let k = 0; k < 16; k++) { const t = S.r() ** 2 * .75; S.modes(.3, S.rnd(1400, 4800), GLASS, { hit: .0002, k: .5 }).at(.01 + t, (1 - t) * S.rnd(.15, .55)); } crumbs(S, 4200, .7, 260, .3, .05); } });
+sound('pop', { sec: .2, vars: 4, db: -2, make(S) { const f = S.near(420, .15); S.tone(.09, [[0, f], [.05, f * 2.8]]).decay(.06, .002).at(0, 1); snap(S, 1800, .008, .4); } });
+sound('squeak', { sec: .5, vars: 5, db: -2, make(S, i) { const f = S.near(880, .15), up = i % 2 ? 1.5 : 1.25; S.tone(.13, [[0, f * .8], [.05, f * up], [.13, f * 1.1]], { fm: [1, .9], vib: [38, .5] }).env([[0, 0], [.015, 1], [.1, .8], [.13, 0]]).at(0, 1); S.tone(.16, [[0, f * 1.05], [.16, f * .62]], { fm: [1, .7], vib: [31, .7] }).env([[0, 0], [.02, 1], [.16, 0]]).at(.17, .55); rub(S, 3000, .1, .1, .12); } });
+sound('coin', { sec: 1, vars: 4, db: -3, make(S) { const f = S.near(2650, .07), T = [[1, 1, .5], [1.53, .7, .4], [2.4, .4, .2]]; tumble(S, (t, g) => S.modes(.55, S.near(f, .02), T, { hit: .0002 }).at(t, g), 5, .13, .72); } });

@@ -1,0 +1,21 @@
+// The factory and what lives in it: the Brute, machines that fail or start, and the bells of a round.
+import { sound } from '../synth.js';
+import { WOOD, METAL, SHEET, BELL, thud, snap, rub, crumbs, creak } from './stuff.js';
+const it = (name, sec, vars, make, o) => sound(name, { group: 'creature', sec, vars, make, ...o }), mech = (name, sec, vars, make, o) => sound(name, { group: 'mech', sec, vars, make, ...o });
+it('brute_step', .6, 4, (S) => { thud(S, S.near(46, .08), .2, 1); S.noise(.2).lp(420).decay(.16).at(.01, .5); S.modes(.3, S.near(210, .1), SHEET, { k: .4 }).at(.03, .18); }, { db: 3, range: 26 });
+it('brute_breath', 2.2, 3, (S) => { S.noise(1.1, 'pink').bp(S.near(300, .1), 1.4).env([[0, 0], [.5, 1], [1.1, 0]]).at(0, .7); S.tone(1, [[0, 62], [.5, 74], [1, 55]], { wave: 'saw', vib: [23, .8] }).lp(520).env([[0, 0], [.35, 1], [1, 0]]).at(1.05, .9); }, { range: 14, db: -4 });
+it('brute_swing', .5, 3, (S) => { S.noise(.42).bp(900, .8).env([[0, 0], [.16, 1], [.42, 0]]).at(0, 1); S.tone(.3, [[0, 70], [.3, 48]], { wave: 'saw' }).lp(400).env([[0, 0], [.1, 1], [.3, 0]]).at(.02, .7); }, { range: 18 });
+it('brute_charge', 1.5, 2, (S) => { S.tone(1.3, [[0, 58], [.4, 118], [1.3, 84]], { wave: 'saw', vib: [31, 2.5] }).drive(3).lp(900).env([[0, 0], [.15, 1], [1, .7], [1.3, 0]]).at(0, 1); S.noise(1.2, 'pink').bp(700, 1).env([[0, 0], [.2, 1], [1.2, 0]]).at(0, .45); }, { db: 6, range: 45 });
+it('brute_stun', 1.3, 2, (S) => { thud(S, 42, .3, 1); S.modes(.9, 170, METAL, { hit: .003, k: .8 }).at(0, .7); for (let i = 0; i < 4; i++) S.modes(.5, 1200 + i * 210, BELL, { k: .4 }).at(.25 + i * .17, .22); }, { db: 5, range: 34 });
+it('takedown', 2.6, 2, (S) => { S.noise(.35).bp(900, .7).env([[0, 0], [.1, 1], [.35, 0]]).at(0, .5); creak(S, 260, .8, .5, .25, 70); S.tone(.8, [[0, 60], [.8, 130]], { wave: 'saw', vib: [27, 3] }).drive(2).lp(700).env([[0, 0], [.6, 1], [.8, 0]]).at(.3, .7); thud(S, 34, .5, 1.6, 1.15); S.noise(.4).lp(900).decay(.3).at(1.15, 1); S.modes(.6, 92, WOOD, { hit: .004, k: 2 }).at(1.15, .9); S.tone(.5, [[0, 900], [.12, 1500], [.5, 260]], { vib: [14, 60] }).env([[0, 0], [.04, 1], [.5, 0]]).at(1.2, .3); crumbs(S, 1400, .9, 90, .4, 1.3); }, { db: 7, range: 60 });
+it('caught_far', 2.4, 1, (S) => { thud(S, 38, .6, 1); S.modes(2, 98, BELL, { k: 1.2 }).at(.02, .8); S.modes(2, 104, BELL, { k: 1.2 }).at(.02, .6); }, { range: 200, db: 1 });
+it('heartbeat', .8, 2, (S) => { thud(S, 52, .11, 1); thud(S, 46, .13, .7, .24); }, { db: -2 });
+mech('planks_break', 1.2, 3, (S) => { for (let i = 0; i < 6; i++) { S.modes(.25, S.near(260, .4), WOOD, { hit: .001, k: 1.4 }).at(i * S.near(.04, .5), 1 - i * .1); snap(S, S.near(2300, .3), .02, .6, i * .035); } thud(S, 60, .2, 1); crumbs(S, 1100, .9, 120, .5, .1); }, { db: 6, range: 45 });
+mech('spark', .5, 4, (S) => { for (let i = 0; i < 5; i++) snap(S, S.near(4200, .3), .012, S.rnd(.4, 1), i * S.near(.05, .6)); S.tone(.3, 100, { wave: 'square' }).bp(1800, 1).env([[0, 0], [.02, 1], [.3, 0]]).at(0, .6); }, { db: 2, range: 28 });
+mech('engine_cough', .9, 3, (S) => { for (let i = 0; i < 4; i++) { thud(S, S.near(74, .1), .07, 1 - i * .2, i * .13); S.noise(.08).bp(500).decay(.06).at(i * .13, .7); } snap(S, 700, .06, 1, .55); thud(S, 90, .1, 1, .55); }, { db: 4, range: 30 });
+mech('engine_catch', 1.1, 2, (S) => { for (let i = 0; i < 11; i++) { const t = .1 * i * (1 - i * .025); thud(S, 78 + i * 2, .05, .8, t); S.noise(.05).bp(420).decay(.04).at(t, .5); } }, { db: 2, range: 26 });
+mech('task_done', 1.6, 1, (S) => { for (const [i, f] of [392, 523, 659, 784].entries()) S.modes(1, f, BELL, { k: .7 }).at(i * .11, .7); thud(S, 70, .12, .6); }, { db: 2, range: 200 });
+mech('siren', 2.6, 1, (S) => { S.tone(2.5, [[0, 330], [.6, 560], [1.2, 330], [1.8, 560], [2.5, 320]], { wave: 'saw' }).lp(1500).env([[0, 0], [.1, 1], [2.2, 1], [2.5, 0]]).room(1.2, .3).at(0, 1); }, { db: 4, range: 200 });
+mech('round_horn', 1.8, 1, (S) => { for (const f of [110, 139, 165]) S.tone(1.6, f, { wave: 'saw' }).lp(900).env([[0, 0], [.08, 1], [1.1, .8], [1.6, 0]]).at(0, .6); rub(S, 900, .4, .2); }, { db: 3, range: 200 });
+mech('tone_pad', .35, 1, (S) => { S.tone(.32, 440, { wave: 'square' }).lp(2200).env([[0, 0], [.01, 1], [.26, .8], [.32, 0]]).at(0, 1); }, { range: 16 });
+mech('hiss', 1.1, 3, (S) => { S.noise(1).hp(2200).env([[0, 0], [.04, 1], [.4, .5], [1, 0]]).at(0, 1); }, { range: 20 });
