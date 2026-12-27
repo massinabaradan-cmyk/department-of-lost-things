@@ -3,7 +3,9 @@
 import * as THREE from 'three';
 import { G } from '../core/g.js';
 import { loadLevel } from '../levels/index.js';
-import { Fade } from '../game/fade.js';
+import { Fade, Red } from '../game/fade.js';
+import { bleed, puddle, gib, gory } from '../render/gore.js';
+import { Geo } from '../render/geo.js';
 import { Brute, BRUTE_EYE, takedown, takedownHands, SLAM, DOWN } from './brute.js';
 import { MONSTERS, pickMonster } from './monsters.js';
 import { Bots } from './bots.js';
@@ -13,7 +15,7 @@ const v3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = v3(0, 1, 0)
 const blank = () => ({ phase: 'lobby', place: 'lobby', seed: 1, trip: 0, t: 0, monster: null, type: 'brute', crew: [], out: [], free: [], done: [], broken: [], prog: {}, need: 3, gate: -1, names: {}, stat: { hits: 0, smash: 0, time: 0 }, tally: {}, result: null, last: null });
 class Round {
   constructor() {
-    this.state = blank(); this.seen = blank(); this.wish = {}; this.bots = []; this.ai = new Bots(this); this.fade = new Fade(); this.falls = []; this.ride = false; this.ready = { swing: 0, charge: 0 }; this.act = { charge: 0, stun: 0, jaw: 0 }; this.shake = 0; this.heartT = 0; this.alarm = null; this.brutes = new Map(); const on = (t, f) => G.net?.on(t, f), host = () => !G.net?.online || G.net.isHost;
+    this.state = blank(); this.seen = blank(); this.wish = {}; this.bots = []; this.ai = new Bots(this); this.fade = new Fade(); this.red = new Red(); this.falls = []; this.ride = false; this.ready = { swing: 0, charge: 0 }; this.act = { charge: 0, stun: 0, jaw: 0 }; this.shake = 0; this.heartT = 0; this.alarm = null; this.brutes = new Map(); const on = (t, f) => G.net?.on(t, f), host = () => !G.net?.online || G.net.isHost;
     on('wish', (d, from) => { if (host() && d) this.wish[from] = { role: ['monkey', 'monster', 'any'].includes(d.role) ? d.role : 'any', type: pickMonster(d.type) }; });
     on('start', () => { if (host()) this.start(); }); on('work', (d, from) => { if (host()) this.worked(String(d?.id).slice(0, 20), from); }); on('hit', (d, from) => { if (host()) this.hit(from, String(d?.v)); });
     on('smash', (d, from) => { if (host()) this.smashed(String(d?.id), from); }); on('flee', (d, from) => { if (host()) this.fled(from); }); on('oops', (d) => { if (!good(d)) return; if (host() && G.net?.online) G.net.send('oops', d); this.loud(d); }); on('down', (d) => { if (!host() && d && good(d.p) && Number.isFinite(d.yaw)) this.fall(d); });
@@ -128,12 +130,17 @@ class Round {
   jolt(pos, k) { const d = pos ? G.player.head.distanceTo(pos) : 0; this.shake = Math.max(this.shake, k * clamp(1.3 - d / 12, 0, 1)); if (G.xr && d < 6) for (const i of [0, 1]) G.input.haptic(i, k, 60); }
   updateFalls(dt) {
     for (const f of [...this.falls]) {
-      const was = f.t; f.t += dt; const T = takedownHands(f.t, f.feet, f.yaw, f.hands), P = f.pose, at = v3(...T.p).applyAxisAngle(UP, f.yaw).add(f.feet); if (f.t < .22) at.lerp(f.head, 1 - f.t / .22); P.head.copy(at); P.quat.setFromEuler(E.set(T.pitch - .2, f.yaw + Math.PI, 0, 'YXZ')); const w = f.t < SLAM ? 1 : 0; P.hands.forEach((h, i) => { const s = i ? 1 : -1; h.pos.set(s * (.5 + .1 * Math.sin(f.t * 31 + i)), .2 + .25 * Math.sin(f.t * 27 + i * 2) * w, .1).applyAxisAngle(UP, f.yaw).add(at); h.quat.copy(P.quat); });
-      if (was < SLAM && f.t >= SLAM) { const c = at.clone().setY(f.feet.y + .15); puff(c, { n: 26, colors: [0xfff4dc, 0xffe6f0, 0xf6e4bc], size: .15, speed: 4.2 }); puff(c, { n: 9, colors: [0xffe14a], size: .12, speed: 5.5, glow: 1, star: true }); this.jolt(c, 1); if (f.mine) { G.player.head.copy(at); if (!G.xr) { this.fade.v = 1; this.fade.to(1, .4, () => this.fade.to(0, .35)); f.dark = f.t; } f.put = false; if (f.doll) f.doll.object.visible = true; } }
+      const was = f.t; f.t += dt; if (was < .3 && f.t >= .3) { bleed(f.pose.head, { n: 9, spread: 1, floor: f.feet.y }); G.audio?.play('gore_bone', { pos: f.pose.head.clone() }); } const T = takedownHands(f.t, f.feet, f.yaw, f.hands), P = f.pose, at = v3(...T.p).applyAxisAngle(UP, f.yaw).add(f.feet); if (f.t < .22) at.lerp(f.head, 1 - f.t / .22); P.head.copy(at); P.quat.setFromEuler(E.set(T.pitch - .2, f.yaw + Math.PI, 0, 'YXZ')); const w = f.t < SLAM ? 1 : 0; P.hands.forEach((h, i) => { const s = i ? 1 : -1; h.pos.set(s * (.5 + .1 * Math.sin(f.t * 31 + i)), .2 + .25 * Math.sin(f.t * 27 + i * 2) * w, .1).applyAxisAngle(UP, f.yaw).add(at); h.quat.copy(P.quat); });
+      if (was < SLAM && f.t >= SLAM) { const c = at.clone().setY(f.feet.y + .15); if (gory()) puff(c, { n: 8, colors: [0x8a8078, 0x6a625c], size: .1, speed: 2.6 }); else puff(c, { n: 26, colors: [0xfff4dc, 0xffe6f0, 0xf6e4bc], size: .15, speed: 4.2 }); if (!gory()) puff(c, { n: 9, colors: [0xffe14a], size: .12, speed: 5.5, glow: 1, star: true }); this.jolt(c, 1); this.burst(f, c); if (f.mine) { this.red.hit(); G.player.head.copy(at); if (!G.xr) { this.fade.v = 1; this.fade.to(1, .4, () => this.fade.to(0, .35)); f.dark = f.t; } f.put = false; if (f.doll) f.doll.object.visible = true; } }
       if (f.doll) { if (f.t < SLAM) f.doll.update(P, dt); else { const q = Math.min(1, (f.t - SLAM) * 9), sq = f.t < SLAM + .5 ? .1 + .12 * Math.abs(Math.sin((f.t - SLAM) * 16)) * (1 - (f.t - SLAM) * 2) : .1; f.doll.object.scale.set(1 + .75 * q, 1 - (1 - sq) * q, 1 + .75 * q); f.doll.object.position.y = f.feet.y + .06; f.doll.shadow.visible = false; } }
       if (f.dark && f.t - f.dark > .35) { f.dark = 0; this.fade.to(0, .35); }
       if (was < DOWN && f.t >= DOWN && f.m === this.me) { G.player.frozen = false; this.ready.swing = G.time + .3; } if (f.t > 14) { f.doll?.dispose(); this.falls.splice(this.falls.indexOf(f), 1); }
     }
+  }
+  /** What a slam leaves: a pool that spreads, spray, and parts that fly and stay. With gore off the same shapes are ink and stuffing. */
+  burst(f, c) {
+    const up = v3(0, 2.4, 0), look = f.doll?.look ?? {}, tint = Number.isFinite(look.body) ? look.body : 0xffffff; bleed(c, { n: 30, dir: up, spread: 2.6, size: 1.35, floor: f.feet.y }); puddle(f.feet, { size: 2.3, sec: 5 }); const side = v3(Math.sin(f.yaw + 1), 0, Math.cos(f.yaw + 1)); puddle(f.feet.clone().addScaledVector(side, .9), { size: 1.2, sec: 2, kind: 'spray' }); G.audio?.play('gore_taken', { pos: c }); G.audio?.play('gore_squelch', { pos: c });
+    const at = c.clone().setY(c.y + .25); [['ribcage', .42], ['hand', .24], ['hand', .22], ['organ', .24], ['eyeball', .13], ['spine', .34]].forEach(([kind, size], i) => { const g = new Geo(); gib(g, kind, [0, 0, 0], size, kind === 'hand' ? { tint } : {}); const o = g.build({}), a = i * 1.05 + f.yaw, sp = 1.3 + (i * .37) % 1.2; o.position.copy(at); G.level.group.add(o); const vel = v3(Math.sin(a) * sp, 2.6 + (i % 3) * .7, Math.cos(a) * sp), spin = 5 + i; let rest = false; G.level.tick((_, dt) => { if (rest) return; vel.y -= 9.8 * dt; const to = o.position.clone().addScaledVector(vel, dt), hit = G.physics.sweep(o.position, to, .06); if (hit) { if (hit.normal && Math.abs(hit.normal.y) < .5) { vel.x *= -.3; vel.z *= -.3; } else { rest = true; o.position.y = Math.max(f.feet.y + size * .18, o.position.y); bleed(o.position, { n: 2, spread: .3, floor: f.feet.y }); return; } } else o.position.copy(to); if (o.position.y < f.feet.y + size * .18) { o.position.y = f.feet.y + size * .18; rest = true; bleed(o.position, { n: 2, spread: .3, floor: f.feet.y }); return; } o.rotation.x += spin * dt; o.rotation.z += spin * .6 * dt; }); });
   }
   // ------------------------------------------------------------ being the monster
   /** Tell the others what the hands alone do not show. */
@@ -164,7 +171,7 @@ class Round {
   }
   // ------------------------------------------------------------ every frame
   update(dt) {
-    this.fade.update(dt); const s = this.state; if (!G.level || !G.playing) return; if (s.phase !== 'lobby' && !this.ride && !(s.phase === 'prep' && !this.settled && this.host)) s.t = Math.max(0, s.t - dt); if (!this.host && s.gate >= 0) s.gate = Math.min(GATE, s.gate + dt); if (this.host) this.hostUpdate(dt); if (this.alarm && (this.alarm.t -= dt) <= 0) this.alarm = null;
+    this.fade.update(dt); this.red.update(dt); const s = this.state; if (!G.level || !G.playing) return; if (s.phase !== 'lobby' && !this.ride && !(s.phase === 'prep' && !this.settled && this.host)) s.t = Math.max(0, s.t - dt); if (!this.host && s.gate >= 0) s.gate = Math.min(GATE, s.gate + dt); if (this.host) this.hostUpdate(dt); if (this.alarm && (this.alarm.t -= dt) <= 0) this.alarm = null;
     if (!this.host || !G.net?.online) this.ai.update(dt); if (this.iAmMonster && !this.ride) this.hunt(dt); else { this.charge = this.swing = null; }
     if (this.live && this.canWork && s.gate >= 1 && G.level.exit && !this.asked && G.level.free?.(G.player.head)) { this.asked = true; setTimeout(() => { this.asked = false; }, 700); if (!this.ask('flee')) this.fled(this.me); }
     this.updateFalls(dt); this.drawMonster(dt); updatePuffs(dt); this.shake = Math.max(0, this.shake - dt * 1.9); const j = this.shake * this.shake * .09; G.player.roll = G.xr ? 0 : j * Math.sin(G.time * 63); G.player.jolt = G.xr ? 0 : j * Math.sin(G.time * 51 + 1);

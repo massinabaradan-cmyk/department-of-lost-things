@@ -12,6 +12,6 @@ A round-based multiplayer horror game for headset browsers, mouse and keyboard. 
 | As the Brute | left click swings, right click charges | hit with a closed fist, A or X charges |
 | Your list | Tab | your left wrist |
 
-One map (the Glove Works), eight machines and breakers, one playable monster (the Brute). The Mimic, the Stalker and the Crawler are not built yet.
+One map (the Glove Works), eight machines and breakers, one playable monster (the Brute). It is a horror game with cartoon-monkey gore; Settings can turn that into ink and stuffing. The Mimic, the Stalker and the Crawler are not built yet.
 
 No build step: plain ES modules, three.js, Rapier and PeerJS are in `vendor/`. To run it here: `node tests/serve.mjs` or any static web server. More in [docs](docs/ARCHITECTURE.md).

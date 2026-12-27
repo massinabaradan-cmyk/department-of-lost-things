@@ -11,16 +11,19 @@ import { SCHEMES, EARS, TUFTS, NECKS } from '../player/looks.js';
 import { MONSTERS } from '../round/monsters.js';
 import { Brute, BRUTE_EYE } from '../round/brute.js';
 const C = { sun: 0xf2b430, coral: 0xe8603c, mint: 0x58c8a0, sky: 0x4fa8e0, pink: 0xe86a9a, cream: 0xffeccb, ink: 0x241636, red: 0xd1373f }, hex = (n) => '#' + n.toString(16).padStart(6, '0'), v3 = (...a) => new THREE.Vector3(...a);
+/** The old, tired version of a colour: k = how much of it the years have taken. */
+const worn = (c, k = .72) => { const r = c >> 16 & 255, g = c >> 8 & 255, b = c & 255, l = r * .3 + g * .59 + b * .11, m = (x, t) => Math.round(Math.min(255, x + (l * t - x) * k)); return m(r, 1.02) << 16 | m(g, .99) << 8 | m(b, .92); };
+for (const k in C) C[k] = worn(C[k], .35);
 /** A board that is redrawn when what it says changes: lines = [[text, colour, bold]]. */
 function board(L, at, yaw, w, h, say, { bg = C.ink, ppm = 105 } = {}) {
   const cv = document.createElement('canvas'); cv.width = Math.round(w * ppm); cv.height = Math.round(h * ppm); const t = canvasTexture(cv), m = new THREE.Mesh(planeGeo(w, h), mat(t, { glow: .75, unique: true })), c = cv.getContext('2d'); L.at(at, yaw, () => { L.box({ size: [w + .14, h + .14, .08], at: [0, 0, -.05], tex: 'metal_painted', color: C.coral }); m.position.copy(L.w([0, 0, .002])); m.quaternion.copy(L.wQuat()); }); L.group.add(m); let was = '', next = 0;
   L.tick((time) => { if (time < next) return; next = time + .3; const rows = say(), k = JSON.stringify(rows); if (k === was) return; was = k; c.fillStyle = hex(bg); c.fillRect(0, 0, cv.width, cv.height); let y = 7; for (const [s, col = C.cream, big = 1] of rows) { if (!s) { y += 5; continue; } for (const l of wrap(s, cv.width - 14, { bold: true, sx: big })) { draw(c, l, 7, y, { bold: true, color: col, sx: big, sy: big }); y += 10 * big; } } t.needsUpdate = true; }); return m;
 }
 export default {
-  id: 'lobby', name: 'The Break Room', env: { dark: 1, fog: [9, 40], fogColor: 0x4a2a6a, ambient: 0x8a74a8, ao: .5 }, dispose(L) { L.beast?.dispose(); },
+  id: 'lobby', name: 'The Break Room', env: { fog: [7, 34], fogColor: 0x4c5058, ambient: 0x747684, ao: .65 }, dispose(L) { L.beast?.dispose(); },
   build(L) {
-    L.room({ at: [0, 0, 0], size: [17, 5, 13], floor: 'lino_check', floorColor: 0xf0b8d8, wall: 'planks_painted', wallColor: 0x90d8d0, ceil: 'corrugated', ceilColor: 0xb088d0, trim: { tex: 'wood_dark', h: .3 }, rail: { tex: 'white', color: C.sun, y: 1.5, h: .12 }, tess: 1, uvm: { floor: 2.4 } });
-    for (const [x, z, c] of [[-4, 1.5, 0xffe0b0], [4, 1.5, 0xffd0e8], [0, -3, 0xe8d0ff]]) F.panelLamp(L, (l, q) => l.light(q), { at: [x, 4.98, z], up: true, w: 1.2, h: .6, color: c, k: 1.9, range: 10 }); L.light({ at: [-3.4, 3.4, -3.4], color: 0xff8060, range: 5, intensity: 1.5 });
+    L.room({ at: [0, 0, 0], size: [17, 5, 13], floor: 'concrete', floorColor: 0xb0a8a0, wall: 'concrete', wallColor: 0xb4b4a8, ceil: 'concrete', ceilColor: 0x9a9690, trim: { tex: 'wood_dark', h: .3 }, rail: { tex: 'white', color: C.sun, y: 1.5, h: .12 }, tess: 1, uvm: { floor: 2.4 } });
+    for (const [x, z, c] of [[-4, 1.5, 0xffe0b0], [4, 1.5, 0xffd0e8], [0, -3, 0xe8d0ff]]) F.panelLamp(L, (l, q) => l.light(q), { at: [x, 4.98, z], up: true, w: 1.2, h: .6, color: worn(c, .4), k: 1.7, range: 10, flicker: x > 3 ? 'tube' : null }); L.light({ at: [-3.4, 3.4, -3.4], color: 0xff8060, range: 5, intensity: 1.5 });
     for (let i = 0; i < 8; i++) L.spawn([-2.6 + (i % 4) * 1.7, 0, 3 + (i > 3 ? 1.5 : 0)], 0); L.mark('menu', [0, 1.7, 5], 0); L.mark('watch', [0, 1.6, 5], 0);
     // ------------------------------------------------------ the gallery of monsters, along the north wall
     L.box({ size: [16.2, .3, 3], at: [0, 0, -4.9], base: true, tex: 'planks', color: 0xe08090, uvm: 1.5 }); L.box({ size: [16.2, .12, .1], at: [0, .24, -3.37], base: true, tex: 'hazard', uvm: .8 }); L.sign({ at: [0, 4.35, -6.4], w: 6, h: .6, text: 'CHOOSE YOUR MONSTER', bg: C.red, fg: C.cream, glow: .6 });
