@@ -2,7 +2,7 @@
 // It takes the same pose as a monkey ({ head, quat, vel, hands }), so the network, the bots and a player drive it alike.
 import * as THREE from 'three';
 import { G } from '../core/g.js';
-import { Rig, clamp, lerp, smooth } from '../creatures/rig.js';
+import { Rig, clamp, lerp } from '../creatures/rig.js';
 import { pebble } from '../player/sculpt.js';
 const v3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), FWD = v3(0, 0, -1), TAU = Math.PI * 2;
 export const BRUTE_EYE = 1.24;
@@ -64,17 +64,3 @@ export class Brute {
   get mouth() { return M.copy(this.object.position).setY(this.object.position.y + 1.4); }
 }
 const E = new THREE.Euler(), UP = v3(0, 1, 0), S1 = v3(), D = v3(), N = v3(), K = v3(), Q3 = v3(), M = v3();
-
-// ------------------------------------------------------------ the takedown, as one curve everybody plays by themselves
-export const SLAM = 1.15, DOWN = 2.3;
-/** Where the caught monkey is at t seconds, in front of the Brute: { p: [x, y, z] from its feet (-Z ahead), pitch, flat } */
-export function takedown(t) {
-  if (t < .22) { const k = t / .22; return { p: [0, lerp(.6, .75, k), lerp(-1.25, -1, k)], pitch: 0, k: 0 }; }
-  if (t < .6) { const k = smooth(.22, .6, t); return { p: [0, lerp(.75, 2.25, k), lerp(-1, -.55, k)], pitch: k * .9, k: 1 }; }
-  if (t < .98) { const q = Math.sin(t * 60) * .05; return { p: [q, 2.28 + q * .5, -.5 + smooth(.6, .98, t) * .4], pitch: .9 + q * 3, k: 1 }; }
-  if (t < SLAM) { const k = ((t - .98) / (SLAM - .98)) ** 1.6; return { p: [0, lerp(2.28, .1, k), lerp(-.1, -1.3, k)], pitch: 1.5, k: 1 }; }
-  return { p: [0, .06, -1.3], pitch: 1.5, k: t < 1.7 ? 1 : 1 - smooth(1.7, 2.2, t), flat: true };
-}
-/** A pose for the hands while they hold what takedown(t) says. Writes into `out` ({ hands: [{pos, quat}] }). */
-export function takedownHands(t, feet, yaw, hands) { const D0 = takedown(t); hands.forEach((h, i) => { const s = i ? 1 : -1, sq = t >= SLAM && t < 1.7 ? .5 : 1; T1.set(D0.p[0] + s * .3 * sq, D0.p[1] + (D0.flat ? .16 + smooth(1.7, 2.2, t) * .75 : .02), D0.p[2]).applyAxisAngle(UP, yaw).add(feet); T2.set(s * .55, .9, -.5).applyAxisAngle(UP, yaw).add(feet); h.pos.copy(T2).lerp(T1, t < .22 ? t / .22 : Math.max(.15, D0.k)); (h.view ??= v3()).copy(h.pos); h.quat.setFromEuler(E.set(t < SLAM && t > .6 ? .9 : -.5, yaw + s * .6, 0, 'YXZ')); (h.viewQuat ??= new THREE.Quaternion()).copy(h.quat); }); return D0; }
-const T1 = v3(), T2 = v3();

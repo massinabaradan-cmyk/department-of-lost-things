@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { SOUNDS, steps } from './synth.js';
 import './bank/index.js';
+import { loadList, recorded, take } from './recorded.js';
 import { Foley } from './foley.js';
 const MAX = 28, HRTF = 8, NEAR = 7, SLICE = 2.5, v = () => new THREE.Vector3(), clamp = THREE.MathUtils.clamp, UP = v().set(0, 1, 0);
 const RAYS = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, 1, 0], [.7, 0, .7], [-.7, 0, -.7]].map((d) => v().set(...d).normalize()), FAR = 16;
@@ -24,7 +25,7 @@ export class Audio {
     this.G = G; this.handles = new Set(); this.voices = new Set(); this.buffers = new Map(); this.jobs = []; this.waiting = new Map(); this.warned = new Set(); this.last = new Map(); this.peers = new Map(); this.level_ = new Map();
     this.now = 0; this.nextId = 1; this.frame = 0; this.master = 1; this.ear = v(); this.earDir = v().set(0, 0, -1); this.room = { size: .3, open: 0, soft: 0, d: RAYS.map(() => 5) }; this.beds = new Map(); this.zones = []; this.base = []; this.stats = { started: 0, stolen: 0, peak: 0, late: 0 };
     this.Ctx = globalThis.AudioContext ?? globalThis.webkitAudioContext; this.silent = !this.Ctx; if (this.silent) return;
-    this.startWorker(); for (const D of SOUNDS.values()) if (FIRST.test(D.name)) for (let i = 0; i < D.vars; i++) this.want(D.name, i);
+    this.taking = 0; loadList().then(() => { this.startWorker(); this.listed = true; for (const D of SOUNDS.values()) if (FIRST.test(D.name)) for (let i = 0; i < D.vars; i++) this.want(D.name, i); });
     const go = () => this.unlock(); for (const e of ['pointerdown', 'pointerup', 'keydown', 'touchend', 'click']) addEventListener(e, go, { passive: true, capture: true });
     G.events.on('xr', (on) => on && this.unlock()); G.events.on('net:leave', (p) => this.connectVoice(p?.id ?? p, null));
     this.foley = new Foley(this, G);
@@ -42,8 +43,9 @@ export class Audio {
   want(name, i, urgent = false) { const k = `${name}/${i}`; if (this.buffers.has(k) || this.waiting.has(k)) return; const at = this.jobs.findIndex((j) => j.k === k); if (at >= 0) { if (urgent && at > 0) this.jobs.unshift(...this.jobs.splice(at, 1)); return; } this.jobs[urgent ? 'unshift' : 'push']({ k, name, i }); }
   keep(k, { data, sr }) { const b = new AudioBuffer({ length: Math.max(1, data.length), numberOfChannels: 1, sampleRate: sr }); b.copyToChannel(data, 0); this.buffers.set(k, b); }
   render() {
-    while (this.worker && this.workerReady && this.waiting.size < 3 && this.jobs.length && !this.jobs[0].local) { const j = this.jobs.shift(); this.waiting.set(j.k, j); this.worker.postMessage({ name: j.name, i: j.i }); }
-    const j = this.jobs[0]; if (!j || (this.worker && !j.local)) return;
+    if (!this.listed) return; for (let n = 0; n < this.jobs.length && this.taking < 4; n++) { const j = this.jobs[n], r = recorded(j.name); if (!r || j.i >= r.n || j.failed) continue; this.jobs.splice(n--, 1); this.waiting.set(j.k, j); this.taking++; take(j.name, j.i).then((m) => { this.waiting.delete(j.k); this.keep(j.k, m); }, () => { this.waiting.delete(j.k); j.failed = true; this.jobs.push(j); }).finally(() => { this.taking--; }); }
+    while (this.worker && this.workerReady && this.waiting.size - this.taking < 3 && this.jobs.length && !this.jobs[0].local && !(recorded(this.jobs[0].name) && !this.jobs[0].failed)) { const j = this.jobs.shift(); this.waiting.set(j.k, j); this.worker.postMessage({ name: j.name, i: j.i }); }
+    const j = this.jobs[0]; if (!j || (this.worker && !j.local) || (recorded(j.name) && !j.failed)) return;
     const t0 = performance.now(); try { j.g ??= steps(j.name, j.i); let r; do r = j.g.next(); while (!r.done && performance.now() - t0 < SLICE); if (r.done) { this.jobs.splice(this.jobs.indexOf(j), 1); this.keep(j.k, r.value); } } catch (e) { console.error(`sound ${j.name}`, e); this.jobs.splice(this.jobs.indexOf(j), 1); this.keep(j.k, { data: new Float32Array(64), sr: 22050 }); }
   }
 

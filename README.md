@@ -10,9 +10,10 @@ A round-based multiplayer horror game for headset browsers, mouse and keyboard. 
 | Climb | walk into a wall with knots or nets and hold W | grip and pull |
 | Machines | E, or hold the left button on wheels | your hands |
 | As the Brute | left click swings, right click charges | hit with a closed fist, A or X charges |
+| As Tall Paul | left click grabs, right click stands still as a sign (left click then pounces) or uses a staff door | a fast hand grabs, A or X stands still or uses a staff door |
 | Menu | Escape | B or Y |
 | Your list | Tab | your left wrist |
 
-One map (the Glove Works), eight machines and breakers, one playable monster (the Brute). It is a horror game with cartoon-monkey gore; Settings can turn that into ink and stuffing. The Mimic, the Stalker and the Crawler are not built yet.
+Two maps (Talltown, an abandoned amusement park, and the Glove Works) and two playable monsters (Tall Paul and the Brute), with three takedowns each. Pick both in the break room. It is a horror game with cartoon-monkey gore; Settings can turn that into ink and stuffing. The Mimic and the Crawler are announced in the break room as not built yet. Most sounds are cut from CC0 recordings, listed in [CREDITS](assets/sounds/CREDITS.md).
 
 No build step: plain ES modules, three.js, Rapier and PeerJS are in `vendor/`. To run it here: `node tests/serve.mjs` or any static web server. More in [docs](docs/ARCHITECTURE.md).

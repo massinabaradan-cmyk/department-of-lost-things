@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { G } from '../core/g.js';
 import { LevelBuilder } from './builder.js';
-export const LEVELS = { lobby: () => import('./lobby.js'), plant: () => import('./plant.js') };
+export const LEVELS = { lobby: () => import('./lobby.js'), plant: () => import('./plant.js'), park: () => import('./park.js') };
 let token = 0;
 /** Tear down the current place and build another. Every client gets the same result for the same seed. */
 export async function loadLevel(id, { seed = 1, spawn = 0 } = {}) {

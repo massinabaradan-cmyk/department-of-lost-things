@@ -8,7 +8,7 @@ const pick = (a) => a[Math.floor(Math.random() * a.length)];
 export const friendlyName = () => `${pick(FIRST)} ${pick(LAST)}`;
 export function defaults() {
   return {
-    v: VERSION, name: friendlyName(), look: anyLook(), monster: 'brute',
+    v: VERSION, name: friendlyName(), look: anyLook(), monster: 'paul',
     stats: { rounds: 0, escaped: 0, caught: 0, tasks: 0, asMonster: 0, takedowns: 0, wins: 0 },
     settings: { volume: .8, voice: 1, turn: 30, assist: false },
   };

@@ -6,4 +6,5 @@ import './ui.js';
 import './ambience.js';
 import './voices.js';
 import './monsters.js';
+import './park.js';
 import './gore.js';

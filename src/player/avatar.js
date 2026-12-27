@@ -246,7 +246,7 @@ export class Clerk {
   /** Works out a mood from what anybody can see: where the monsters are, what the hands do, how long nothing has happened. The same on every machine. */
   feel(dt) {
     const m = this.mood, h = this.hands, to = { terrified: 0, straining: 0, delighted: 0, suspicious: 0, sleepy: 0, silly: 0 }; this.gone = Math.max(0, this.gone - dt); this.still = this.vel.lengthSq() < .02 && h[0].fast < .12 && h[1].fast < .12 && this.saying < .05 ? this.still + dt : 0;
-    if ((this.scanT = (this.scanT ?? 0) - dt) < 0) { this.scanT = .25; let d = 99; this.beast = null; const R = G.game, m = (this.id || this.isMe) && R?.live ? R.person(R.state.monster)?.head : null; if (m) { d = m.distanceTo(this.pos); if (d < 9) this.beast = m; } this.fear = 1 - smooth(3, 5, d); this.doubt = d < 9 ? 1 - this.fear : 0; }
+    if ((this.scanT = (this.scanT ?? 0) - dt) < 0) { this.scanT = .25; let d = 99; this.beast = null; const R = G.game, m = (this.id || this.isMe) && R?.live && !R.posing ? R.person(R.state.monster)?.head : null; if (m) { d = m.distanceTo(this.pos); if (d < 9) this.beast = m; } this.fear = 1 - smooth(3, 5, d); this.doubt = d < 9 ? 1 - this.fear : 0; }
     if (this.act) { if (this.act in to) to[this.act] = 1; } else {
       const both = h[0].grip > .6 && h[1].grip > .6, high = h.some((q) => q.grip > .6 && q.p.y > .12), fall = !this.grounded && this.vel.y < -2.2 ? clamp(-this.vel.y / 4.5, .5, 1) : 0;
       // both open hands up beside the ears means only one thing

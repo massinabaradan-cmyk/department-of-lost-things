@@ -8,13 +8,14 @@ export function tubeMesh(R, S, flip = false) {
   const idx = [], weld = [], w = S + 1; for (let j = 0; j < R; j++) { weld.push([j * w, j * w + S]); if (j < R - 1) for (let i = 0; i < S; i++) { const a = j * w + i, b = a + 1, c = a + w, d = c + 1; flip ? idx.push(a, c, b, b, c, d) : idx.push(a, b, c, b, d, c); } } return { idx, weld };
 }
 /** Rounded solid straight into a Geo: P(j, i) gives point i of ring j. uv = rectangle of the sheet, or a function (j, i) => [u, v]. Turns itself the right way out. */
-export function solid(g, R, S, P, { tex, uv, shade = null, color = 0xffffff }) {
+export function solid(g, R, S, P, { tex = 'white', uv = [0, 0, 1, 1], shade = null, color = 0xffffff }) {
   const pts = [], n = new Float32Array(R * (S + 1) * 3), w = S + 1, c = [0, 0, 0]; for (let j = 0; j < R; j++) for (let i = 0; i <= S; i++) { const p = P(j, i % S); pts.push(p); for (let k = 0; k < 3; k++) c[k] += p[k] / (R * w); }
   let { idx, weld } = tubeMesh(R, S), vol = 0; const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
   for (let q = 0; q < idx.length; q += 3) { const [a, b, d] = [pts[idx[q]], pts[idx[q + 1]], pts[idx[q + 2]]], m = cross(sub(b, a), sub(d, a)), e = sub(a, c); vol += m[0] * e[0] + m[1] * e[1] + m[2] * e[2]; for (const t of [0, 1, 2]) for (let k = 0; k < 3; k++) n[idx[q + t] * 3 + k] += m[k]; }
   if (vol < 0) { idx = tubeMesh(R, S, true).idx; for (let k = 0; k < n.length; k++) n[k] = -n[k]; } for (const [a, b] of weld) for (let k = 0; k < 3; k++) n[a * 3 + k] = n[b * 3 + k] = n[a * 3 + k] + n[b * 3 + k];
   // ends that close in one point share one direction
   for (const j of [0, R - 1]) { const a = pts[j * w], b = pts[j * w + (S >> 1)]; if (Math.hypot(...sub(a, b)) < 1e-5) { const m = [0, 0, 0]; for (let i = 0; i < S; i++) for (let k = 0; k < 3; k++) m[k] += n[(j * w + i) * 3 + k]; for (let i = 0; i <= S; i++) for (let k = 0; k < 3; k++) n[(j * w + i) * 3 + k] = m[k]; } }
+  const e = g.m?.elements; if (e) { for (const p of pts) { const [x, y, z] = p; for (let k = 0; k < 3; k++) p[k] = e[k] * x + e[4 + k] * y + e[8 + k] * z + e[12 + k]; } for (let q = 0; q < n.length; q += 3) { const x = n[q], y = n[q + 1], z = n[q + 2]; for (let k = 0; k < 3; k++) n[q + k] = e[k] * x + e[4 + k] * y + e[8 + k] * z; } }   // where g.at() has put us
   const K = g.bucket(tex), b = K.p.length / 3; for (let j = 0; j < R; j++) for (let i = 0; i <= S; i++) { const q = j * w + i, l = Math.hypot(n[q * 3], n[q * 3 + 1], n[q * 3 + 2]) || 1, s = shade ? shade(j, i) : 1; K.p.push(...pts[q]); K.n.push(n[q * 3] / l, n[q * 3 + 1] / l, n[q * 3 + 2] / l); K.c.push(s * (color >> 16) / 255, s * (color >> 8 & 255) / 255, s * (color & 255) / 255); K.u.push(...(typeof uv === 'function' ? uv(j, i) : [lerp(uv[0], uv[2], i / S), lerp(uv[1], uv[3], j / (R - 1))])); }
   for (const i of idx) K.i.push(b + i); return g;
 }
