@@ -35,7 +35,7 @@ const M = {
   metal: sheet(), metal_dark: sheet(), metal_brushed: sheet(.1), metal_painted: chipped, metal_rust: rust, corrugated: ribs(10), shutter: slats(8), vent_slats: slats(6, .5), plastic: sheet(0, .03), rubber: sheet(0, .06), fabric: cloth(.07), fabric_knit: cloth(.12, 40), leather: wall(.1, .7), paper: sheet(0, .04),
   hazard: two((u, v) => [[196, 150, 40], [30, 28, 28], edge(((u + v) * 2 % 1 < .5 ? 1 : -1) * Math.min((u + v) * 2 % .5, .5 - (u + v) * 2 % .5), .02)]),
   lino_check: two((u, v) => { const f = (x) => { const q = (x * 2) % 1; return Math.min(q, 1 - q); }, s = (Math.floor(u * 2) + Math.floor(v * 2)) & 1 ? 1 : -1; return [[92, 90, 88], [172, 166, 154], edge(s * Math.min(f(u), f(v)), .012)]; }, 1.3),
-  eld_fur: hair(110, 14, .6), eld_face: wall(.3, 1), brute_glove: wall(.2, 1), brute_hide: hair(100, 14, .6), paul_skin: wall(.3, 1),
+  eld_fur: hair(190, 16, .3), eld_face: wall(.3, 1), brute_glove: wall(.2, 1), brute_hide: hair(180, 16, .3), paul_skin: wall(.3, 1),
 };
 paint('glow', 128, (P) => P.scan((d, o, x, y) => { const k = Math.max(0, 1 - Math.hypot(x - 63.5, y - 63.5) / 63), v = 255 * (k * k * k * .75 + k * k * .25); d[o] = d[o + 1] = d[o + 2] = v; d[o + 3] = 255; }));
 for (const [name, make] of Object.entries(M)) { const old = painterOf(name); if (!old) continue;

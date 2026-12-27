@@ -17,7 +17,7 @@ export function setGore(on) { on = !!on; if (on === gory()) { G.gore = on; retur
 const CELL = { gore_pool: 0, gore_smear: 1, gore_hand: 2, gore_spray: 3, gore_drip: 4, gore_spot: 5 }, MARK = { blend: true, cut: .3, decal: true }, HP = Math.PI / 2;
 const cell = (kind) => { const i = CELL[kind.startsWith('gore_') ? kind : 'gore_' + kind] ?? 0, x = i % 3 / 3, y = 1 - (i / 3 | 0) / 2, e = .004; return [x + e, y - .5 + e, x + 1 / 3 - e, y - e]; };
 let lift = 0;
-const WET = { gloss: .5, sat: .95, tint: 0xa08c8c };
+const WET = { gloss: .32, sat: .95, tint: 0xa08c8c };
 /** Blood that lies there: a thick, uneven skin with a rounded edge and a few drops beside it. w, l: metres. */
 function lake(g, w, l, r, bits = true) {
   const A = [r() * 6, r() * 6, r() * 6], N = 36, R = (a) => .8 + .1 * Math.sin(a * 2 + A[0]) + .07 * Math.sin(a * 3 + A[1]) + .05 * Math.sin(a * 5 + A[2]), H = Math.min(.02, .007 + Math.min(w, l) * .006), ring = [[0, 1], [.7, 1], [.9, .8], [.975, .4], [1, 0]], P = (j, i) => { const a = i / N * Math.PI * 2, k = R(a) * ring[j][0]; return [Math.cos(a) * k * w / 2, ring[j][1] * H, Math.sin(a) * k * l / 2]; };
@@ -25,7 +25,7 @@ function lake(g, w, l, r, bits = true) {
   if (bits) for (let i = 0; i < 7; i++) { const a = r() * 6.28, d = .55 + r() * .28, s = .02 + r() * .05; g.lathe({ profile: [[s, 0], [s * .8, .006], [0, .009]], seg: 9, caps: false, at: [Math.cos(a) * d * w, 0, Math.sin(a) * d * l], tex: 'gore_wet' }); }
 }
 /** Pieces that came off: a few wet lumps and a splinter of bone. */
-function scraps(g, n, spread, r) { for (let i = 0; i < n; i++) { const a = r() * 6.28, d = Math.sqrt(r()) * spread, s = .025 + r() * .05, at = [Math.cos(a) * d, s * .5, Math.sin(a) * d]; if (i % 4 === 3) g.tube({ path: [[at[0] - s, at[1], at[2]], [at[0], at[1] + .012, at[2] + .01], [at[0] + s * 1.3, at[1], at[2] + s * .6]], r: .011, seg: 6, tex: 'gore_bone' }); else g.at(at, [r() * 3, r() * 3, r() * 3], () => g.lathe({ profile: [[0, -s], [s * .8, -s * .5], [s, 0], [s * .7, s * .45], [0, s * .8]], seg: 10, crease: -.2, squash: .7, caps: false, tex: i % 3 ? 'gore_flesh' : 'gore_muscle' })); } }
+function scraps(g, n, spread, r) { for (let i = 0; i < n; i++) { const a = r() * 6.28, d = Math.sqrt(r()) * spread, s = .025 + r() * .05, at = [Math.cos(a) * d, s * .5, Math.sin(a) * d]; if (i % 4 === 3) g.tube({ path: [[at[0] - s, at[1], at[2]], [at[0], at[1] + .012, at[2] + .01], [at[0] + s * 1.3, at[1], at[2] + s * .6]], r: .011, seg: 6, tex: 'gore_bone' }); else g.at(at, [r() * 3, r() * 3, r() * 3], () => { const k = r() * 6, R = 8; g.lathe({ profile: Array.from({ length: R + 1 }, (_, q) => { const e = Math.PI * q / R; return [q % R ? Math.sin(e) * s * (.72 + Math.sin(e * 2.3 + k) * .22) : 0, -Math.cos(e) * s * 1.1]; }), seg: 12, squash: .62, caps: false, color: 0xb0a0a0, tex: 'gore_flesh' }); }); } }
 /** size: metres, or [width, length]. On floors the picture's top points north (-z) at yaw 0: a smear is thick at that end. tilt turns a mark on a wall. k: tint, for older marks. */
 export function splat(L, kind, at, { yaw = 0, size = 1, wall = false, tilt = 0, color = 0xffffff } = {}) {
   const [w, h] = Array.isArray(size) ? size : [size, size], e = .006 + (lift = (lift + 1) % 7) * .0012;   // two marks that overlap must not share a height
@@ -37,22 +37,22 @@ export function splat(L, kind, at, { yaw = 0, size = 1, wall = false, tilt = 0, 
 const DROPS = 140, STAINS = 90, M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), D = new THREE.Vector3(), P0 = new THREE.Vector3(); let pool = null;
 const inst = (g, o, n) => { const src = g.build(o).children[0], m = new THREE.InstancedMesh(src.geometry, src.material, n); m.count = 0; m.visible = false; m.frustumCulled = false; G.scene.add(m); return m; };
 function wake() {
-  const d = new Geo(); d.lathe({ profile: [[0, -.5], [.4, -.18], [0, .9]], seg: 8, caps: false, tex: 'gore_wet', color: 0xffffff }); const f = new Geo(); lake(f, 1, 1, Math.random, false);
+  const d = new Geo(); d.lathe({ profile: [[0, -.42], [.2, -.36], [.33, -.2], [.34, -.02], [.24, .22], [.11, .55], [0, .95]], seg: 12, caps: false, tex: 'gore_wet', color: 0xffffff }); const f = new Geo(); lake(f, 1, 1, Math.random, false);
   pool = { drops: inst(d, WET, DROPS), stains: inst(f, WET, STAINS), live: [], marks: [], next: 0, heard: -9 }; for (const k of ['drops', 'stains']) pool[k].instanceMatrix.setUsage(THREE.DynamicDrawUsage);
 }
 G.events.on('level:unload', () => { if (pool) { pool.live.length = pool.marks.length = 0; pool.next = 0; } chunks.length = 0; }); G.events.on('level:ready', (L) => { if (!pool) wake(); L.tick((t, dt) => { flow(dt); tumble(dt); }); });
 /** n drops from pos (anything with x, y, z), thrown along dir (its length is the speed). floor: height to land on, looked up when left out; false = leave no stain. */
 export function bleed(pos, { n = 8, dir = null, floor = null, spread = 1, size = 1 } = {}) {
   if (!pool || !G.level) return; const r = Math.random; P0.set(pos.x, pos.y, pos.z); if (floor === null) floor = G.physics?.ray(P0, { x: 0, y: -1, z: 0 }, 8)?.pos.y ?? -99;
-  for (let i = 0; i < n; i++) { if (pool.live.length >= DROPS) pool.live.shift(); pool.live.push({ p: P0.clone(), v: new THREE.Vector3((dir?.x ?? 0) + (r() - .5) * 1.6 * spread, (dir?.y ?? 0) + r() * 1.3 * spread, (dir?.z ?? 0) + (r() - .5) * 1.6 * spread), s: (.013 + r() * .02) * size, y: floor === false ? -99 : floor, t: 0 }); }
+  for (let i = 0; i < n; i++) { if (pool.live.length >= DROPS) pool.live.shift(); pool.live.push({ p: P0.clone(), v: new THREE.Vector3((dir?.x ?? 0) + (r() - .5) * 1.6 * spread, (dir?.y ?? 0) + r() * 1.3 * spread, (dir?.z ?? 0) + (r() - .5) * 1.6 * spread), s: (.006 + r() * r() * .024) * size, y: floor === false ? -99 : floor, t: 0 }); }
 }
 function flow(dt) {
   if (!pool.live.length && !pool.drops.count && !pool.marks.some((m) => m.t < 1)) { pool.stains.count = pool.marks.length; pool.stains.visible = !!pool.marks.length; return; }
   pool.live = pool.live.filter((d) => { d.t += dt; d.v.y -= 9.8 * dt; d.p.addScaledVector(d.v, dt); if (d.p.y > d.y + .01) return d.t < 3; if (d.y > -90) stain(d); return false; });
-  pool.live.forEach((d, i) => { D.copy(d.v).negate().normalize(); Q.setFromUnitVectors(Y, D); M.compose(d.p, Q, S.set(d.s, d.s * (1 + d.v.length() * .35), d.s)); pool.drops.setMatrixAt(i, M); }); pool.drops.count = pool.live.length; pool.drops.visible = !!pool.live.length; pool.drops.instanceMatrix.needsUpdate = true;
+  pool.live.forEach((d, i) => { D.copy(d.v).negate().normalize(); Q.setFromUnitVectors(Y, D); M.compose(d.p, Q, S.set(d.s, d.s * (1 + d.v.length() * .6), d.s)); pool.drops.setMatrixAt(i, M); }); pool.drops.count = pool.live.length; pool.drops.visible = !!pool.live.length; pool.drops.instanceMatrix.needsUpdate = true;
   pool.marks.forEach((m, i) => { if (m.t >= 1 && !m.fresh) return; m.fresh = false; m.t = Math.min(1, m.t + dt * 5); const k = m.s * (.45 + .55 * m.t); Q.setFromAxisAngle(Y, m.a); M.compose(m.p, Q, S.set(k, .45, k)); pool.stains.setMatrixAt(i, M); pool.stains.instanceMatrix.needsUpdate = true; }); pool.stains.count = pool.marks.length; pool.stains.visible = !!pool.marks.length;
 }
-function stain(d) { const m = { p: d.p.clone().setY(d.y + .008 + (pool.next % 5) * .001), a: Math.random() * 6.28, s: d.s * (3 + Math.random() * 5), t: 0, fresh: true }; if (pool.marks.length < STAINS) pool.marks.push(m); else pool.marks[pool.next] = m; pool.next = (pool.next + 1) % STAINS; if (G.time - pool.heard > .12) { pool.heard = G.time; G.audio?.play('gore_drop', { pos: d.p.clone(), vol: Math.min(1, d.s * 16) }); } }
+function stain(d) { const m = { p: d.p.clone().setY(d.y + .008 + (pool.next % 5) * .001), a: Math.random() * 6.28, s: d.s * (4 + Math.random() * 7), t: 0, fresh: true }; if (pool.marks.length < STAINS) pool.marks.push(m); else pool.marks[pool.next] = m; pool.next = (pool.next + 1) % STAINS; if (G.time - pool.heard > .12) { pool.heard = G.time; G.audio?.play('gore_drop', { pos: d.p.clone(), vol: Math.min(1, d.s * 16) }); } }
 /** Lumps and splinters that fly, land and stay a while. */
 export function burst(pos, { dir = null, n = 9, speed = 3 } = {}) {
   const L = G.level; if (!L || !gory()) return; for (let i = 0; i < n; i++) { const g = new Geo(); scraps(g, i % 4 === 3 ? 4 : 2, .02, Math.random); const o = g.build(WET), v = new THREE.Vector3((Math.random() - .5) * speed + (dir?.x ?? 0), 1.2 + Math.random() * speed, (Math.random() - .5) * speed + (dir?.z ?? 0)), y = (G.physics.ray(pos, { x: 0, y: -1, z: 0 }, 6)?.pos.y ?? pos.y - 1) + .02; o.position.copy(pos); L.group.add(o); const f = { o, v, y, t: 0 }; chunks.push(f); if (chunks.length > 48) { const x = chunks.shift(); x.o.traverse((m) => m.geometry?.dispose()); x.o.removeFromParent(); } }
