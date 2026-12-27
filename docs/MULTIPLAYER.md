@@ -3,11 +3,11 @@
 Up to eight clerks can work the same shift, in headsets and at keyboards, mixed as you like. Nobody needs an account.
 
 ## How to play together
-1. One person opens the game and presses **OPEN A LOBBY**. That person is the **host**. The game shows a code of four letters.
+1. One person opens the game and presses **Open a lobby**. That person is the **host**. The game shows a code of four letters.
 2. Press **Escape**, then **COPY INVITE**, and send the link to your friends. (Or read out the four letters. The LOBBIES terminal in Headquarters shows
    the code too, and has a COPY LINK button.)
 3. A friend opens the link and presses **JOIN**. Without the link: open the game, type the four letters, press **JOIN**.
-4. In a headset: join from the front page first, then press **ENTER VR** in the Escape menu. If you are already in VR, use the LOBBIES terminal.
+4. In a headset: join from the front page first, then press **Enter VR** in the Escape menu. If you are already in VR, use the LOBBIES terminal.
 
 **Talking.** Nobody hears you until you switch your microphone on: press **V**, or use the Escape menu or the LOBBIES terminal. The browser asks once for
 permission. Voices come from where a person stands and fade with distance. Creatures hear you as well. Press a name at the terminal to hush somebody.
@@ -50,7 +50,7 @@ Add it to the address of the game:
 
     https://YOUR-GAME/?relay=wss://YOUR-RELAY
 
-Then OPEN A LOBBY as usual. The invite link contains the relay, so friends need nothing else.
+Then Open a lobby as usual. The invite link contains the relay, so friends need nothing else.
 
 **A TURN server** does the same for WebRTC and carries voices. If you rent one: `?turn=turn:HOST:3478,USER,PASSWORD`. It is enough if one of the two sides has it.
 The password is never copied into the invite link.

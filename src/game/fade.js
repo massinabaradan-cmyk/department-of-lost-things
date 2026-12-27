@@ -10,7 +10,7 @@ export class Red {
     const c = G.camera, h = G.xr ? 1.15 : Math.tan((c.fov ?? 78) * Math.PI / 360) * 1.04; this.mesh.scale.set(G.xr ? 1.35 : h * (c.aspect || 1.6), h, 1); this.t = 0;
   }
   /** Up in four frames, there through the dark, gone a good while after waking. */
-  update(dt) { if (!this.mesh) return; this.t += dt; const v = this.t < .07 ? this.t / .07 : this.t < 1.3 ? 1 : Math.max(0, 1 - (this.t - 1.3) / 2.2); this.mesh.visible = v > .01; this.mesh.material.uniforms.uAlpha.value = Math.min(.99, v * 1.4); }
+  update(dt) { if (!this.mesh) return; this.t += dt; const v = this.t < .07 ? this.t / .07 : this.t < .25 ? 1 : Math.max(0, 1 - (this.t - .25) / .9); this.mesh.visible = v > .01; this.mesh.material.uniforms.uAlpha.value = Math.min(.99, v * 1.4); }
 }
 export class Fade {
   constructor() { this.v = 0; this.goal = 0; this.rate = 4; }

@@ -4,15 +4,16 @@ import * as THREE from 'three';
 import { G } from '../core/g.js';
 import { loadLevel } from '../levels/index.js';
 import { Fade, Red } from '../game/fade.js';
-import { bleed, puddle, gib, gory } from '../render/gore.js';
+import { bleed, burst, puddle, gib, gory } from '../render/gore.js';
 import { Geo } from '../render/geo.js';
 import { Brute } from './brute.js';
 import { Paul } from './paul.js';
 import { Rags, NECK, RUMP } from './rags.js';
 import { MONSTERS, pickMonster } from './monsters.js';
 import { Bots } from './bots.js';
+import { PLACES } from './places.js';
 import { puff, updatePuffs, clearPuffs } from './puff.js';
-export const TIME = { count: 5, prep: 14, hunt: 420, escape: 150, results: 16 }, GATE = 14, PLACES = { park: 'Talltown', plant: 'The Glove Works' }, BODY = { brute: Brute, paul: Paul }, LIVE = ['prep', 'hunt', 'escape'];
+export const TIME = { count: 5, prep: 14, hunt: 420, escape: 150, results: 16 }, GATE = 14, BODY = { brute: Brute, paul: Paul }, LIVE = ['prep', 'hunt', 'escape'];
 const v3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = v3(0, 1, 0), clamp = THREE.MathUtils.clamp, arr = (p) => [p.x, p.y, p.z].map((x) => Math.round(x * 100) / 100), good = (p) => Array.isArray(p) && p.length === 3 && p.every((x) => Number.isFinite(x) && Math.abs(x) < 500);
 const blank = () => ({ phase: 'lobby', place: 'lobby', seed: 1, trip: 0, t: 0, monster: null, type: 'paul', next: 'park', crew: [], out: [], free: [], done: [], broken: [], prog: {}, need: 3, gate: -1, names: {}, stat: { hits: 0, smash: 0, time: 0 }, tally: {}, result: null, last: null });
 class Round {
@@ -130,7 +131,7 @@ class Round {
   // ------------------------------------------------------------ caught, on every machine: no film, the body is simply yours now
   fall(d) {
     const p = this.person(d.v), mine = d.v === this.me, head = p?.head?.clone() ?? v3(...d.p), dir = v3(...d.d), look = mine ? G.save?.data?.look : p?.look, yaw = E.setFromQuaternion(p?.quat ?? new THREE.Quaternion(), 'YXZ').y; const r = this.rags.add(d.v, { look, name: this.name(d.v), head, yaw, vel: dir.clone().multiplyScalar(4.5).add(v3(0, 2.6, 0)) }); this.rags.letGo(d.v);
-    for (const n of ['rag_slam', 'gore_squelch', 'monkey_scream']) G.audio?.play(n, { pos: head.clone() }); if (gory()) { bleed(head, { n: 22, dir: dir.clone().multiplyScalar(2.4).setY(1.5), spread: 2, size: 1.2 }); this.rags.leak(r, 5); } else puff(head, { n: 20, colors: [0xfff4dc, 0xffe6f0], size: .14, speed: 4 }); this.jolt(head, 1); const act = this.acts?.get(d.m); if (act) act.until = 0;
+    for (const n of ['rag_slam', 'gore_squelch', 'monkey_scream']) G.audio?.play(n, { pos: head.clone() }); if (gory()) { bleed(head, { n: 44, dir: dir.clone().multiplyScalar(2.6).setY(1.8), spread: 2.2, size: 1 }); burst(head, { dir, n: 8 }); this.rags.leak(r, 5); } else puff(head, { n: 20, colors: [0xfff4dc, 0xffe6f0], size: .14, speed: 4 }); this.jolt(head, 1); if (d.m === this.me || d.v === this.me) G.punch?.(.11); const act = this.acts?.get(d.m); if (act) act.until = 0;
     if (d.m === this.me) { this.pose = null; this.swing = null; this.rags.take(r, NECK, this.swingI ?? 1); } else { const b = this.bots.find((x) => x.id === d.m); if (b) this.ai.got(b, r); else r.own = this.host ? null : d.m; }
     if (mine) { for (const i of [0, 1]) if (G.interact.hold[i]) G.interact.release(i, true); G.interact.idle = true; this.red.hit(); this.fade.v = 1; this.fade.to(0, .5); this.haunt(); } else if (!this.iAmMonster) G.toast?.(`${this.name(d.v)} was caught. Carry the body to LOST CHILDREN.`, 'warn');
   }

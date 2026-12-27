@@ -17,6 +17,6 @@ export const CFG = {
     walk: 3.3, run: 5.2, accel: 26, airAccel: 7, jump: 4.6, climb: 1.9, sens: 0.0022, reach: 2.3,
   },
   hold: { force: 430, torque: 60, breakDist: 0.95, throwGain: 1.12, maxThrow: 13 },
-  render: { dark: 0.62, fogDark: 0.4, lines: 540, pixelLines: 270, xrScale: 0.75, xrFov: 0.6, wobble: 1, affine: 0.7, fov: 78, maxLights: 8, maxSpots: 4 },
+  render: { dark: 0.74, fogDark: 0.4, lines: 900, pixelLines: 270, xrScale: 0.85, xrFov: 0.6, wobble: 1, affine: 0.7, fov: 78, maxLights: 8, maxSpots: 4 },
   net: { poseHz: 18, itemHz: 15, creatureHz: 10, maxPlayers: 8 },
 };

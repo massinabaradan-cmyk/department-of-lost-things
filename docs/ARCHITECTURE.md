@@ -9,7 +9,7 @@ Everything hangs on one object, `G` (`src/core/g.js`). `src/main.js` starts the 
 | `src/player/` | arm locomotion and desktop movement, the monkey's body and looks |
 | `src/interact/` | hands on things: levers, buttons, wheels, sliders, balls |
 | `src/net/` | lobbies, host-authoritative sync, voice. See [MULTIPLAYER.md](MULTIPLAYER.md) (written for an earlier version of the game; the transport part still holds) |
-| `src/render/`, `src/audio/` | textures, made in code; sounds: recordings from `assets/sounds/pack.js` (built by `tools/sounds.py`, then `tools/pack.py`), with a recipe in code as fallback |
+| `src/render/`, `src/audio/` | textures, made in code: building materials in `paint/clean.js` (512 px, soft), lamp glow, dust and mist in `air.js`, blood and pieces in `gore.js`; things that move are lit per pixel in `psx.js`, rooms are baked per vertex; sounds: recordings from `assets/sounds/pack.js` (built by `tools/sounds.py`, then `tools/pack.py`), with a recipe in code as fallback |
 
 **A round:** lobby, count (5 s), prep (14 s, the monster is locked in), hunt (7 min, repair enough machines), escape (2.5 min, both breakers, the shutter takes 14 s), results, lobby. `G.game.state` is the whole truth; the host changes it and sends it, everybody else asks with messages (`work`, `hit`, `smash`, `flee`).
 

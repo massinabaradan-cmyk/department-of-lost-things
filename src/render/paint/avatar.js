@@ -52,7 +52,7 @@ export function paintClerk(P, { body, belly, skin, eyes, tail }) {
   piece(P, ...SKIN.tooth, (q) => q.plot((x, y) => mix(0xe9dfc6, 0xa88a62, y < 3 ? .5 - y * .15 : 0)));
 }
 paint('clerk', 256, (P) => paintClerk(P, { body: 0x6cc4a0, belly: 0xf6ebc6, skin: 0xffd2ae, eyes: 0x5b4b8a, tail: 'pale' }));
-paint('clerk_shadow', 32, (P) => { P.clear(); P.ramp([0x3a2060, 0x2a1650], (x, y) => (Math.hypot(x - 15.5, y - 15.5) + ((x >> 1) + (y >> 1)) % 2 * 1.6 < 14.5 ? .5 : null)); });
+paint('clerk_shadow', 64, (P) => { P.clear(); P.scan((d, o, x, y) => { d[o + 3] = 255 * Math.max(0, 1 - Math.hypot(x - 31.5, y - 31.5) / 31) ** 1.4; }); });
 
 /** A luggage tag. The name is set as large as it will go, then cut to hard pixels. */
 export const TAG = [96, 128];

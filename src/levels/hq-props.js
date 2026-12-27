@@ -1,8 +1,10 @@
 // Furniture and clutter for Sub-basement 4. Every function draws into a Geo with its foot at the origin and its front to +Z.
+import { pebble } from '../player/sculpt.js';
 import { patch, clutter } from '../render/paint/hq.js';
 export const T = 'hq_atlas';
 /** Options for a patch of the furniture sheet. */
-export const A = (n, o = {}) => ({ tex: T, uv: patch(n), cap: M(n), ...o });
+const CLEAN = { wood: ['wood', 0xffffff], dark: ['wood_dark', 0xe0d8d0], steel: ['metal', 0xb8bcc0], sofa: ['fabric', 0x4c8492], brass: ['metal', 0x8c867c], red: ['metal_painted', 0xa8483c], kettle: ['metal_painted', 0xa86a50], velvet: ['fabric', 0x70404e], pattern: ['fabric', 0xc8b89a] };
+export const A = (n, o = {}) => (CLEAN[n] ? { tex: CLEAN[n][0], color: CLEAN[n][1], ...o } : { tex: T, uv: patch(n), cap: M(n), ...o });
 /** Plain paint in the colour of a patch, for tubes and round ends, where a patch cannot be stretched. */
 const PLAIN = { wood: 0xc07a48, dark: 0x6a4470, steel: 0x9fd3b8, sofa: 0xd9a521, brass: 0xd8a63c, red: 0xd1373f, kettle: 0xe2664f, velvet: 0x8c3468, pattern: 0xf2a7b5, locker: 0xe2664f, locker2: 0xd9a521 };
 export const M = (n) => ({ tex: 'white', color: PLAIN[n] ?? 0xe8cfa0 });
@@ -35,7 +37,7 @@ export function books(g, w, h = .24) { const n = Math.max(1, Math.round(w / .4))
 // ---------------------------------------------------------------- solid pieces: these take the level builder
 /** Table or desk on four posts. */
 export function table(L, w, h, d, { top = 'wood', leg = 'dark', panel = false } = {}) { L.box({ size: [w, .06, d], at: [0, h - .06, 0], base: true, surface: 'wood', ...A(top) }); for (const x of [-1, 1]) for (const z of [-1, 1]) L.box({ size: [.07, h - .06, .07], at: [x * (w / 2 - .08), 0, z * (d / 2 - .08)], base: true, surface: 'wood', ...A(leg) }); if (panel) L.box({ size: [w - .2, h * .55, .04], at: [0, h * .4, -d / 2 + .1], base: true, surface: 'wood', ...A(leg) }); }
-export function sofa(L, w = 2) { const s = { surface: 'soft', bounce: .35, ...A('sofa') }, n = Math.round(w / .7); L.box({ size: [w, .16, .8], at: [0, .05, 0], base: true, surface: 'wood', ...A('dark') }); for (let i = 0; i < n; i++) { const x = (i + .5) * w / n - w / 2; L.box({ size: [w / n - .03, .2, .72], at: [x, .21, .04], base: true, ...s }); L.box({ size: [w / n - .03, .5, .2], at: [x, .4, -.32], rot: [-.14, 0, 0], base: true, ...s }); } for (const x of [-1, 1]) L.box({ size: [.2, .5, .84], at: [x * (w / 2 + .08), .06, 0], base: true, ...s }); L.deco((g) => { g.box({ size: [.36, .3, .1], at: [-w / 2 + .3, .54, -.1], rot: [-.4, .5, .1], ...A('pattern') }); }); }
+export function sofa(L, w = 2) { const s = { surface: 'soft', bounce: .35, ...A('sofa') }, n = Math.round(w / .7), pad = (size, at, rot = [0, 0, 0], o = s) => { L.block({ size: size.map((x) => x * .94), at, rot, surface: 'soft', bounce: .35 }); L.deco((g) => g.at(at, rot, () => pebble(g, [size[0] / 2, size[1] / 2, size[2] / 2], [0, 0, 0], { tex: o.tex, color: o.color }, { R: 13, S: 24, e: .3 }))); }; L.box({ size: [w, .16, .8], at: [0, .05, 0], base: true, surface: 'wood', ...A('dark') }); for (let i = 0; i < n; i++) { const x = (i + .5) * w / n - w / 2; pad([w / n, .25, .76], [x, .33, .06]); pad([w / n, .62, .26], [x, .64, -.32], [-.16, 0, 0]); } for (const x of [-1, 1]) pad([.25, .56, .9], [x * (w / 2 + .1), .33, 0]); pad([.36, .3, .14], [-w / 2 + .32, .62, -.08], [-.4, .5, .1], A('pattern')); }
 /** Steel shelving with boards at the given heights. The boards are solid, the ends are climbable. */
 export function shelving(L, w, d, top, boards) { for (const x of [-1, 1]) { for (const z of [-1, 1]) L.box({ size: [.07, top, .07], at: [x * w / 2, 0, z * (d / 2 - .035)], base: true, climb: true, surface: 'metal', ...A('red') }); for (let y = .4; y < top - .1; y += .5) L.box({ size: [.05, .05, d], at: [x * w / 2, y, 0], climb: true, surface: 'metal', ...A('red') }); } for (const y of boards) { L.box({ size: [w, .06, d], at: [0, y - .06, 0], base: true, climb: true, surface: 'wood', tex: 'wood', uvm: 1.2, color: 0xe8b888 }); L.deco((g) => g.box({ size: [w, .09, .02], at: [0, y - .04, d / 2 + .01], ...A('lip') })); } }
 /** Ladder leaning by `lean` radians, climbable. */
@@ -46,7 +48,7 @@ export function lockers(L, n, colours = ['locker', 'locker2']) { L.box({ size: [
 // ---- bare building: what the Department looks like where nobody has hung wallpaper
 /** Lamp panel sunk in a wall or ceiling: black frame, white glass, and a strong pool of light close round it. yaw as for a sign; up: true for a ceiling. */
 export function panelLamp(L, light, { at, yaw = 0, up = false, w = .62, h = .46, color = 0xf4f2e6, k = 1.5, range = 5, flicker = null }) {
-  L.at(at, yaw, () => { const rot = up ? [Math.PI / 2, 0, 0] : [0, 0, 0]; L.deco((g) => g.at([0, 0, 0], rot, () => { g.box({ size: [w + .08, h + .08, .06], at: [0, 0, .03], tex: 'metal', color: 0x2a2a2e, faces: 'snewtb' }); g.box({ size: [w, h, .012], at: [0, 0, .066], faces: 's', color, mat: { glow: 1 } }); })); light(L, { at: up ? [0, -.34, 0] : [0, 0, .42], color, range, intensity: k, ...(flicker ? { flicker } : {}) }); });
+  L.at(at, yaw, () => { const rot = up ? [Math.PI / 2, 0, 0] : [0, 0, 0]; L.deco((g) => g.at([0, 0, 0], rot, () => { g.box({ size: [w + .08, h + .08, .06], at: [0, 0, .03], tex: 'metal', color: 0x2a2a2e, faces: 'snewtb' }); g.box({ size: [w, h, .012], at: [0, 0, .066], faces: 's', color, mat: { glow: 1 } }); })); light(L, { haloAt: up ? [0, -.1, 0] : [0, 0, .1], at: up ? [0, -.34, 0] : [0, 0, .42], color, range, intensity: k, ...(flicker ? { flicker } : {}) }); });
 }
 /** Straight pipe run with flanges and brackets, good to swing along. */
 export function pipe(L, a, b, { r = .12, color = 0x8a4a38, every = 1.7, wall = null } = {}) {

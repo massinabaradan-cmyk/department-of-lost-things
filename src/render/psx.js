@@ -58,13 +58,12 @@ const VERT = /* glsl */`
     if (uSway > 0.0) { float k = uSway * uv.y; w.x += sin(uTime * 1.3 + w.x * .7 + w.z) * k; w.z += cos(uTime * 1.1 + w.z * .6) * k * .7; }
     vec4 v = viewMatrix * w;
     vec4 c = projectionMatrix * v;
-    if (c.w > 0.05) { vec2 g = uSnap; c.xy = floor(c.xy / c.w * g + 0.5) / g * c.w; }
+    if (uSnap.x > 0.5 && c.w > 0.05) { vec2 g = uSnap; c.xy = floor(c.xy / c.w * g + 0.5) / g * c.w; }
     gl_Position = c;
     vec3 L = vec3(0.0);
     #ifdef LIT_FULL
-      L = uAmbient * (0.82 + 0.18 * n.y) + uSunCol * max(dot(n, uSunDir), 0.0);
     #endif
-    #ifndef UNLIT
+    #ifdef BAKED
     for (int i = 0; i < ${NL}; i++) {
       float r = uP[i].w; if (r <= 0.0) continue;
       vec3 d = uP[i].xyz - w.xyz; float l = length(d); if (l > r) continue;
@@ -72,7 +71,7 @@ const VERT = /* glsl */`
     }
     #endif
     #ifdef LIT_FULL
-      vTint = color; vCol = color * L;
+      vTint = color; vCol = color;
     #elif defined(BAKED)
       vTint = tint; vCol = color + tint * L;
     #else
@@ -91,6 +90,9 @@ const FRAG = /* glsl */`
   #ifdef BAKED
   uniform vec4 uLP[${NL}]; uniform vec3 uLC[${NL}];
   #endif
+  #ifdef LIT_FULL
+  uniform vec4 uP[${NL}]; uniform vec3 uC[${NL}], uAmbient, uSunDir, uSunCol; uniform float uGloss;
+  #endif
   varying vec3 vCol; varying vec3 vUVW; varying vec2 vUV; varying float vFog; varying vec3 vW; varying vec3 vN; varying vec3 vTint;
   float bayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int x = i.x ^ i.y; return float(((x & 1) << 3) | ((i.y & 1) << 2) | ((x & 2)) | ((i.y & 2) >> 1)) / 16.0 - 0.47; }
   void main() {
@@ -98,6 +100,20 @@ const FRAG = /* glsl */`
     vec4 T = texture2D(map, t);
     if (T.a < (uReal > .5 ? uCutS : uCut)) discard;
     vec3 L = vCol;
+    #ifdef LIT_FULL
+    // things that move are lit per pixel: wrapped lamps, light from above, a little edge light and a soft shine, so round things look round
+    vec3 N = normalize(vN), E = normalize(cameraPosition - vW), sh = vec3(0.0); if (dot(N, E) < 0.0) N = -N;
+    float rim = pow(1.0 - max(dot(N, E), 0.0), 3.0);
+    vec3 Lg = uAmbient * (0.8 + 0.28 * N.y) + uSunCol * max(dot(N, uSunDir), 0.0);
+    for (int i = 0; i < ${NL}; i++) {
+      float r = uP[i].w; if (r <= 0.0) continue;
+      vec3 d = uP[i].xyz - vW; float l = length(d); if (l > r) continue; d /= max(l, .001);
+      float a = 1.0 - l / r; a *= a; float k = dot(N, d);
+      Lg += uC[i] * a * (0.22 + 0.78 * smoothstep(-.35, 1.0, k));
+      sh += uC[i] * a * (pow(max(dot(N, normalize(d + E)), 0.0), 26.0) * uGloss + rim * .22 * smoothstep(-.4, .6, k));
+    }
+    L = vTint * Lg;
+    #endif
     #ifndef UNLIT
     for (int i = 0; i < ${NS}; i++) {
       if (uSP[i].w <= 0.0) continue;
@@ -109,19 +125,22 @@ const FRAG = /* glsl */`
     }
     #endif
     vec3 c = T.rgb * uTint * mix(L, vTint, uGlow);
+    #ifdef LIT_FULL
+    c += sh * (1.0 - uGlow) * (.35 + .65 * T.rgb);
+    #endif
     if (uReal > .5) {
       #ifdef BAKED
       vec3 an = abs(vN); vec2 q = an.y > .6 ? vW.xz : an.x > an.z ? vW.zy : vW.xy;
       float big = texture2D(uGrain, q * .13).b - .5, mid = texture2D(uGrain, q * .55 + .3).g - .5, fine = texture2D(uGrain, q * 1.9).r - .5;
-      c *= mix(1.0 + big * .4 + mid * .36 + fine * .34, 1.0, uGlow);
+      c *= mix(1.0 + big * .2 + mid * .1 + fine * .05, 1.0, uGlow);
       if (vN.y > .9 && uGlow < .5) {   // lamps lie on the floor as a soft shine, broken up by the dirt
         vec3 e = normalize(cameraPosition - vW), S = vec3(0.0);
         for (int i = 0; i < ${NL}; i++) { float r = uLP[i].w; if (r <= 0.0) continue; vec3 d = uLP[i].xyz - vW; float l = length(d); if (l > r) continue; float a = 1.0 - l / r; S += uLC[i] * a * pow(max(dot(vN, normalize(d / l + e)), 0.0), 34.0); }
         c += S * (.5 + mid + big) * .3 * min(1.0, dot(vCol, vec3(.8)));
       }
       #endif
-      c = mix(c, .55 + .42 * (1.0 - exp(-(c - .55) / .42)), step(.55, c));   // bright things roll off instead of burning out
-      float g = dot(c, vec3(.3, .59, .11)); c = mix(vec3(g), c, uSat); c = mix(c, c * c * (3.0 - 2.0 * c), .35);
+      c = mix(c, .55 + .42 * (1.0 - exp(-(c - .55) / .42)), step(.55, c) * (1.0 - uGlow));   // bright things roll off instead of burning out
+      float g = dot(c, vec3(.3, .59, .11)); c = mix(vec3(g), c, uSat); c = mix(c, c * c * (3.0 - 2.0 * c), .16);
     }
     c = mix(c, uFogCol, vFog * uFogAmt);
     c = floor(clamp(c, 0.0, 1.0) * uSteps + 0.5 + bayer(gl_FragCoord.xy) * uDither) / uSteps;
@@ -144,7 +163,7 @@ export function mat(t = 'white', o = {}) {
     uniforms: {
       ...U, uP: o.baked ? U.uDP : U.uLP, uC: o.baked ? U.uDC : U.uLC,
       map: { value: typeof t === 'string' ? tex(t) : t },
-      uAlpha: { value: o.alpha ?? 1 }, uCut: { value: o.cut ?? 0.02 }, uCutS: { value: (o.alpha ?? 1) < 1 || o.add || o.blend ? o.cut ?? .02 : Math.max(o.cut ?? 0, .7) }, uSat: { value: o.sat ?? (o.baked ? .5 : .8) }, uGlow: { value: o.glow ?? 0 }, uSway: { value: o.sway ?? 0 }, uSkin: { value: 0 },
+      uAlpha: { value: o.alpha ?? 1 }, uCut: { value: o.cut ?? 0.02 }, uCutS: { value: (o.alpha ?? 1) < 1 || o.add || o.blend ? o.cut ?? .02 : Math.max(o.cut ?? 0, .7) }, uSat: { value: o.sat ?? (o.baked ? .62 : .9) }, uGloss: { value: o.gloss ?? .3 }, uGlow: { value: o.glow ?? 0 }, uSway: { value: o.sway ?? 0 }, uSkin: { value: 0 },
       uScroll: { value: new THREE.Vector2(...(o.scroll ?? [0, 0])) }, uTint: { value: new THREE.Vector3(s.r, s.g, s.b) }, uFogAmt: { value: o.fog ?? 1 },
     },
     side: o.double ? THREE.DoubleSide : THREE.FrontSide,

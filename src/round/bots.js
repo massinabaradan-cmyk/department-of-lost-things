@@ -45,7 +45,8 @@ export class Bots {
   follow(dt) { const k = 1 - Math.exp(-12 * dt); for (const b of this.list) { const q = b.to; if (!q) continue; b.pos.lerp(q.p, k); b.yaw += wrap(q.yaw - b.yaw) * k; b.look2 = null; b.roll = q.roll; b.tilt = 0; b.crouch = q.crouch; b.hop += (q.hop - b.hop) * k; b.hopV = 0; const hop = b.hop, turn = b.turn + (q.turn - b.turn) * k, nod = b.nod + (q.nod - b.nod) * k; b.reach = q.h.map((h) => h.clone().add(b.head)); b.pose(dt); b.hop = hop; b.turn = turn; b.nod = nod; } }
   place() { if (!this.R.host) return; const s = this.R.state, c = G.level.marks.cage[0]; for (const b of this.list) if (b.beast) b.put(c.pos, c.yaw); else { const p = G.level.spawns[(s.crew.indexOf(b.id) + 1) % G.level.spawns.length]; b.put(p.pos, p.yaw); b.start = G.time + rnd(.6, 4.5); b.breath = 0; } this.begun = G.time; }
   update(dt) {
-    const R = this.R, s = R.state; if (!this.list.length) return; if (!R.mapUp) return this.lounge(dt); if (!R.host) return this.follow(dt); if (G.net?.online) this.tell(dt);
+    const R = this.R, s = R.state; if (!this.list.length) return; if (!R.mapUp) { this.lounge(dt); return this.room(); } if (!R.host) return this.follow(dt); if (G.net?.online) this.tell(dt);
+    this.room();
     for (const b of this.list) { b.t += dt; b.reach = null; b.look2 = null; b.crouch = 0; b.tilt = 0; b.roll = 0; if (R.live && !R.lost(b.id)) { if (b.toy) this.play(b, dt); else if (G.time < (b.dizzy ?? 0) && !b.beast) this.sprawl(b, dt); else if (b.beast) { if (s.phase !== 'prep') b.kind === 'paul' ? this.paul(b, dt) : this.beast(b, dt); } else this.monkey(b, dt); } b.pose(dt); }
   }
   // ------------------------------------------------------------ what a bot monster does with a body: shows it off, then throws it at the next one
@@ -87,6 +88,8 @@ export class Bots {
     if (!q.has) { if (b.walk(r.p[2].clone().setY(r.p[2].y - .1), b.who.run * .85, dt, .8) || r.p[2].distanceTo(b.pos) < .9) { if (R.rags.held(r)) return off(); q.has = true; b.at = r.p[1].clone(); R.rags.grab(b.id, 1, r, 1, () => b.at); } return true; }
     if (!R.rags.grips.has(`${b.id}/1`)) return off(); b.hand(1, .2, -.12, -.12); b.at.lerp(b.reach[1], Math.min(1, dt * 12)); if (b.walk(desk, 2.7, dt, 1)) { b.look2 = r.head; b.hand(0, -.1, -.2, .3); } return true;
   }
+  /** Nobody walks through anybody, least of all through your eyes. */
+  room() { const p = G.player, L = this.list; for (const b of L) { if (b.fly) continue; const S = b.size > 1 ? 1.1 : .75, off = (x, z, r) => { let dx = b.pos.x - x, dz = b.pos.z - z, d = Math.hypot(dx, dz); if (d >= r) return; if (d < .01) { dx = .1; d = .1; } const k = (r - d) / d * .35, to = b.pos.clone(); to.x += dx * k; to.z += dz * k; if (!G.physics.sweep(b.pos.clone().setY(b.pos.y + .4), to.clone().setY(b.pos.y + .4), .16)) { b.pos.x = to.x; b.pos.z = to.z; } }; if (!this.R.ghosting && Math.abs(p.head.y - b.head.y) < 1.2 && !b.beast) off(p.head.x, p.head.z, S); for (const o of L) if (o !== b && !o.beast && !b.beast && !o.fly && Math.abs(o.pos.y - b.pos.y) < .8) off(o.pos.x, o.pos.z, .5); } }
   prey() { return this.R.alive().map((id) => this.R.person(id)).filter((p) => p?.head); }
   id(p) { return p.local ? this.R.me : p.id; }
   /** Is a monkey looking at this body? */

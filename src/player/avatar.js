@@ -89,7 +89,7 @@ export class Clerk {
     rig.build(); this.skin = wear(look); this.object.add(rig.object); for (const m of rig.object.children) { m.frustumCulled = !first; if (m.material === mat('clerk')) m.material = this.skin.mat; else if (m.material === mat('clerk_tag')) this.tagMesh = m; }
     if (!first) for (const s of rig.skins) for (const r of s.runs) if (this.eyes.some((e) => e.j === r.o || e.btn === r.o)) s.geo.attributes.color.array.fill(1.25, r.a, r.b); // eyes catch what light there is
     if (this.tagMesh) { this.tagCv = document.createElement('canvas'); this.tagTex = canvasTexture(this.tagCv); this.tagMesh.material = mat(this.tagTex, { unique: true }); this.writeTag(); }
-    const q = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2); q.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(12).fill(1), 3)); this.shadow = new THREE.Mesh(q, mat('clerk_shadow', { unlit: true, alpha: .5 })); this.shadow.renderOrder = -1; this.object.add(this.shadow);
+    const q = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2); q.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(12).fill(1), 3)); this.shadow = new THREE.Mesh(q, mat('clerk_shadow', { unlit: true, alpha: .85 })); this.shadow.renderOrder = -1; this.object.add(this.shadow);
   }
   writeTag() { if (!this.tagTex) return; paintTag(this.tagCv, this.name, this.look.tag); this.tagTex.dispose(); this.tagTex.needsUpdate = true; }
   setName(s) { s = String(s ?? 'Unclaimed'); if (s === this.name) return; this.name = s; this.writeTag(); }

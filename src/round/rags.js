@@ -3,7 +3,7 @@
 // for it and tells the others where the points are. The same dolls hang about in the lobby to be thrown.
 import * as THREE from 'three';
 import { G } from '../core/g.js';
-import { bleed, gory, gib, puddle } from '../render/gore.js';
+import { bleed, burst, gory, gib, puddle } from '../render/gore.js';
 import { Geo } from '../render/geo.js';
 import { puff } from './puff.js';
 const v3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = THREE.MathUtils.clamp, UP = v3(0, 1, 0), D = v3(), A = v3(), N = v3(), M4 = new THREE.Matrix4(), X = v3(), Y = v3(), Z = v3();
@@ -58,14 +58,14 @@ export class Rags {
   /** The one you look at: the nearest to the line of sight. */
   aimed(reach, wide) { const p = G.player, f = p.forward(v3()); let b = null; for (const r of this.list.values()) for (let i = 0; i < 7; i++) { if (r.torn.has(i)) continue; const d = D.subVectors(r.p[i], p.head), t = d.dot(f); if (t < 0 || d.length() > reach) continue; const off = d.addScaledVector(f, -t).length(); if (off < wide && (!b || off < b.off)) b = { r, i, off }; } return b; }
   tear(r, i, tell = true) {
-    if (i < 3 || i > 6 || r.torn.has(i)) return; r.torn.add(i); r.wake(); const at = r.p[i > 4 ? RUMP : NECK].clone(); G.audio?.play('gore_tear', { pos: at }); G.audio?.play('gore_bone', { pos: at }); if (gory()) { bleed(at, { n: 16, spread: 2, size: 1.1 }); this.leak(r, 5); } else puff(at, { n: 16, colors: [0xfff4dc, 0xf6e4bc], size: .12, speed: 3 });
+    if (i < 3 || i > 6 || r.torn.has(i)) return; r.torn.add(i); r.wake(); const at = r.p[i > 4 ? RUMP : NECK].clone(); G.audio?.play('gore_tear', { pos: at }); G.audio?.play('gore_bone', { pos: at }); if (gory()) { bleed(at, { n: 34, spread: 2.4, size: 1 }); burst(at, { n: 10 }); this.leak(r, 5); } else puff(at, { n: 16, colors: [0xfff4dc, 0xf6e4bc], size: .12, speed: 3 });
     const g = new Geo(); gib(g, i > 4 ? 'spine' : 'hand', [0, 0, 0], .24, { tint: r.look?.body ?? 0xffffff }); this.fly(g.build({}), r.p[i].clone(), v3((Math.random() - .5) * 3, 3.5, (Math.random() - .5) * 3)); this.R.jolt(at, .4); if (tell && G.net?.online) G.net.send('tear', { v: r.id, i });
   }
   fly(o, at, vel) { o.position.copy(at); G.level.group.add(o); let rest = false; G.level.tick((_, dt) => { if (rest) return; vel.y -= 9.8 * dt; const to = o.position.clone().addScaledVector(vel, dt), h = G.physics.sweep(o.position, to, .05); if (h) { if (h.normal.y > .5) { rest = true; bleed(o.position, { n: 2, spread: .3 }); } else { vel.x *= -.3; vel.z *= -.3; } } else o.position.copy(to); o.rotation.x += 7 * dt; o.rotation.z += 5 * dt; }); }
   leak(r, sec) { r.leak = Math.max(r.leak ?? 0, sec); }
   /** A body in the face. Monkeys go over, monsters see stars. */
   bonk(r, dir, by) {
-    const Q = this.R, s = Q.state; if (G.time < r.bonkT) return; for (const p of G.players()) { const id = p.local ? Q.me : p.id; if (!p.head || id === by || id === r.id || Q.playing && Q.lost(id)) continue; const reach = id === s.monster ? 1.1 : .5; if (p.head.distanceTo(r.p[RUMP]) > reach && p.head.distanceTo(r.p[HEAD]) > reach) continue; r.bonkT = G.time + .8; const d = { w: id, d: [dir.x, dir.z].map((x) => Math.round(x * 100) / 100) }; G.audio?.play('bonk', { pos: p.head.clone() }); r.push(v3(-dir.x * .5, 2, -dir.z * .5)); const b = Q.bots.find((x) => x.id === id); if (id === Q.me) this.bonked(d); else if (b && Q.host) this.botBonk(b, d); else G.net?.send('bonk', d); return; }
+    const Q = this.R, s = Q.state; if (G.time < r.bonkT) return; for (const p of G.players()) { const id = p.local ? Q.me : p.id; if (!p.head || id === by || id === r.id || Q.playing && Q.lost(id)) continue; const reach = id === s.monster ? 1.1 : .5; if (p.head.distanceTo(r.p[RUMP]) > reach && p.head.distanceTo(r.p[HEAD]) > reach) continue; r.bonkT = G.time + .8; G.punch?.(.08); const d = { w: id, d: [dir.x, dir.z].map((x) => Math.round(x * 100) / 100) }; G.audio?.play('bonk', { pos: p.head.clone() }); r.push(v3(-dir.x * .5, 2, -dir.z * .5)); const b = Q.bots.find((x) => x.id === id); if (id === Q.me) this.bonked(d); else if (b && Q.host) this.botBonk(b, d); else G.net?.send('bonk', d); return; }
   }
   botBonk(b, d) { b.dizzy = G.time + (b.beast ? 1.6 : 1.8); b.shove = v3(d.d[0], 0, d.d[1]).multiplyScalar(b.beast ? .15 : .4); if (!b.beast) b.jump(2.6); else { this.letGo(b.id); this.R.tellAct2(b.id, 'stun', 1.6); } }
   bonked(d) { const Q = this.R, b = Q.bots.find((x) => x.id === d.w); if (b) return this.botBonk(b, d); if (!Array.isArray(d.d) || !d.d.every((x) => Math.abs(x) < 30)) return; const p = G.player, k = Q.iAmMonster ? .2 : .6; p.vel.set(d.d[0] * k, Q.iAmMonster ? 1 : 3.4, d.d[1] * k); Q.jolt(null, .9); this.letGo(Q.me); G.toast?.('BONK.', 'warn'); if (Q.iAmMonster) { Q.dizzy = G.time + 1.6; Q.tellAct({ k: 'stun', s: 1.6 }); } }
@@ -87,7 +87,7 @@ export class Rags {
       if (!r.asleep || !r.drawn) { r.frame(); r.drawn = true; } if (r.doll) { const far = r.head.distanceTo(G.player.head) > 45; r.doll.object.visible = !far; if (!far && (!r.asleep || (r.slowT = (r.slowT ?? 0) - dt) < 0)) { r.slowT = .12; r.doll.update(r.pose, dt); } }
     }
   }
-  thud(r, c) { if (G.time < r.hitT) return; r.hitT = G.time + .12; const k = clamp((c.hard - 2.5) / 9, .1, 1); G.audio?.play(k > .45 ? 'rag_slam' : 'rag_thud', { pos: c.at, vol: .3 + k * .7 }); if (k > .3) { this.R.jolt(c.at, k * .8); if (r.toy) puff(c.at, { n: 6, colors: [0xfff4dc, 0xf6e4bc], size: .09, speed: 2 }); else if (gory()) { bleed(c.at, { n: Math.round(4 + k * 16), dir: c.normal.multiplyScalar(2.2), spread: 1 + k * 1.4, size: .7 + k * .6 }); if (k > .7 && c.normal.y > .5) puddle(c.at, { size: 1 + k, sec: 3 }); this.leak(r, 2); } else puff(c.at, { n: 8, colors: [0xfff4dc, 0xffe6f0], size: .12, speed: 3 }); } }
+  thud(r, c) { if (G.time < r.hitT) return; r.hitT = G.time + .12; const k = clamp((c.hard - 2.5) / 9, .1, 1); G.audio?.play(k > .45 ? 'rag_slam' : 'rag_thud', { pos: c.at, vol: .3 + k * .7 }); if (k > .3) { this.R.jolt(c.at, k * .8); if (k > .55 && (this.heldByMe(r) || r.thrown === this.R.me)) G.punch?.(.03 + k * .06); if (r.toy) puff(c.at, { n: 6, colors: [0xfff4dc, 0xf6e4bc], size: .09, speed: 2 }); else if (gory()) { bleed(c.at, { n: Math.round(4 + k * 16), dir: c.normal.multiplyScalar(2.2), spread: 1 + k * 1.4, size: .7 + k * .6 }); if (k > .7 && c.normal.y > .5) puddle(c.at, { size: 1 + k, sec: 3 }); this.leak(r, 2); } else puff(c.at, { n: 8, colors: [0xfff4dc, 0xffe6f0], size: .12, speed: 3 }); } }
   /** My own hands. Mouse: E picks up, left throws (hold for more), right slams, E tears. Headset: just do it. */
   mine(dt) {
     const Q = this.R, p = G.player, I = G.input, me = Q.me, big = Q.iAmMonster, S = p.size, free = !Q.ghosting && !p.frozen && (big ? Q.state.phase !== 'prep' : true) && G.playing && !G.menu?.open; if (!free) { this.letGo(me); this.wind = this.slam = null; return; } const g = this.grips.get(this.key(me, 1)) ?? this.grips.get(this.key(me, 0)), hand = this.grips.has(this.key(me, 1)) ? 1 : 0;

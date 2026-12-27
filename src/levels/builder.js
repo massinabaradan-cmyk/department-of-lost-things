@@ -1,6 +1,8 @@
 // LevelBuilder: draw a place and get geometry, colliders, baked light, doors, spawns and AI paths in one go.
 // Levels are plain functions that call it: export default { id, name, env, build(L) { ... } }.
 // Units are metres, Y is up, -Z is north. Angles in radians, yaw 0 faces -Z... see docs/ARCHITECTURE.md.
+import { paintSign } from '../render/signs.js';
+import { dust, halos, mist } from '../render/air.js';
 import * as THREE from 'three';
 import { G } from '../core/g.js';
 import { CFG } from '../core/config.js';
@@ -11,13 +13,16 @@ import { canvasTexture } from '../render/textures.js';
 import { Door, Slide, Lever, Button, Valve } from '../interact/mechs.js';
 const v3 = (a) => (a.isVector3 ? a : new THREE.Vector3(...a)), eul = (r) => new THREE.Quaternion().setFromEuler(new THREE.Euler(r[0], r[1], r[2], 'YXZ'));
 const dim = (c, k) => [16, 8, 0].reduce((o, s) => o | (Math.round(((c >> s) & 255) * k) << s), 0);
+/** Halfway to grey: rooms are plain, the things in them have the colour. */
+const calm = (c) => { const p = [16, 8, 0].map((s) => (c >> s) & 255), g = (p[0] + p[1] + p[2]) / 3; return p.reduce((o, x, i) => o | (Math.round(x * .45 + g * .55) << (16 - i * 8)), 0); };
+const soften = (c) => [16, 8, 0].reduce((o, s) => o | (((((c >> s) & 255) >> 4) * 10) << s), 0);
 export const WALL = 0.3;      // gap to leave between two neighbouring rooms (each owns half)
-const FINE = .8;              // walls, floors and ceilings of rooms: pools of light and soft shadows live on them
+const FINE = .6;              // walls, floors and ceilings of rooms: pools of light and soft shadows live on them
 const TESS = 1.5;             // default subdivision: vertex light and affine warp need corners
 export class LevelBuilder {
   constructor(def, seed = 1) {
     this.def = def; this.id = def.id; this.name = def.name; this.seed = seed; this.r = rng(hash(def.id) ^ seed); this.group = new THREE.Group(); this.geo = new Geo(); this.killY = def.killY ?? -30;
-    this.spawns = []; this.zones = []; this.spots = []; this.nav = []; this.links = []; this.ticks = []; this.lights = []; this.moods = []; this.mechs = []; this.creatures = []; this.sounds = []; this.items = []; this.marks = {}; this.lost = []; this.secrets = []; this.T = [new THREE.Matrix4()]; this.names = {}; this.env = { fog: [6, 34], fogColor: 0xb8a5c8, ambient: 0x8a86a0, sky: null, sun: null, ao: .55, ...def.env }; this.shade(this.env); if (this.env.sky) this.env.sky = { ...this.env.sky, top: dim(this.env.sky.top, .55), mid: dim(this.env.sky.mid, .55), bottom: dim(this.env.sky.bottom ?? this.env.sky.mid, .5) };
+    this.spawns = []; this.zones = []; this.spots = []; this.nav = []; this.links = []; this.ticks = []; this.lights = []; this.moods = []; this.halos = []; this.mechs = []; this.creatures = []; this.sounds = []; this.items = []; this.marks = {}; this.lost = []; this.secrets = []; this.T = [new THREE.Matrix4()]; this.names = {}; this.env = { fog: [6, 34], fogColor: 0xb8a5c8, ambient: 0x8a86a0, sky: null, sun: null, ao: .55, ...def.env }; this.shade(this.env); if (this.env.sky) this.env.sky = { ...this.env.sky, top: dim(this.env.sky.top, .55), mid: dim(this.env.sky.mid, .55), bottom: dim(this.env.sky.bottom ?? this.env.sky.mid, .5) };
   }
   /** One place decides how dark the whole game is: CFG.render.dark and fogDark. A level can opt out with env.dark = 1. */
   shade(e) { const k = this.def.env?.dark; e.ambient = dim(e.ambient, k ?? CFG.render.dark); e.fogColor = dim(e.fogColor, k ?? CFG.render.fogDark); }
@@ -55,6 +60,7 @@ export class LevelBuilder {
    * hole: { x, z, r } leaves a square of 2r out of the floor (from the room's middle), for F.brokenFloor to fill.
    */
   room(o) {
+    o = { ...o }; for (const k of ['floorColor', 'wallColor', 'ceilColor']) if (o[k] !== undefined) o[k] = calm(o[k]);
     const { at = [0, 0, 0], size: [w, h, d], floor = 'lino', wall = 'plaster', ceil = 'ceiling_tile', doors = [], floorColor = 0xffffff, wallColor = 0xffffff, ceilColor = 0xffffff, tess = FINE, trim, rail, solid = true } = o, T = WALL / 2, uvm = { floor: 2, wall: 2, ceil: 2, ...(o.uvm ?? {}) }; const g = this.geo;
     return this.at(at, 0, () => {
       if (floor && o.hole) { const { x, z, r } = o.hole, u = uvm.floor; for (const [x0, x1, z0, z1] of [[-w / 2, x - r, -d / 2, d / 2], [x + r, w / 2, -d / 2, d / 2], [x - r, x + r, -d / 2, z - r], [x - r, x + r, z + r, d / 2]]) { g.quad([x0, 0, z1], [x1, 0, z1], [x1, 0, z0], [x0, 0, z0], { tex: floor, color: floorColor, tess, uv: [x0 / u, -z1 / u, x1 / u, -z0 / u] }); this.col({ box: [x1 - x0, .4, z1 - z0] }, [(x0 + x1) / 2, -.2, (z0 + z1) / 2], [0, 0, 0], { tex: floor }); } }
@@ -75,7 +81,7 @@ export class LevelBuilder {
 
   // ------------------------------------------------------------ light and mood
   /** Lamp. Static lamps are baked with real shadows. flicker: 'tube' | 'dying' | 'pulse' | 'fire' | fn(t) makes it live (no shadow). */
-  light(o) { const p = this.w(o.at ?? o.pos); const l = G.lights.add({ ...o, pos: p }); this.lights.push(l); return l; }
+  light(o) { const p = this.w(o.at ?? o.pos); const l = G.lights.add({ ...o, pos: p }); this.lights.push(l); if (o.halo !== 0) this.halos.push({ pos: o.haloAt ? this.w(o.haloAt) : p, color: soften(o.color ?? 0xffffff), size: o.halo ?? Math.min(3.2, .5 + (o.intensity ?? 1) * .5), lamp: l }); return l; }
   /** Atmosphere inside a box: fog [near, far], fogColor, ambient. Blends as players walk through; also used when baking. */
   mood(o) { o = { ...o }; const own = {}; if (o.ambient !== undefined) own.ambient = o.ambient; if (o.fogColor !== undefined) own.fogColor = o.fogColor; const k = this.def.env?.dark; if (own.ambient !== undefined) o.ambient = dim(own.ambient, k ?? CFG.render.dark); if (own.fogColor !== undefined) o.fogColor = dim(own.fogColor, k ?? CFG.render.fogDark); const c = this.w(o.at), s = o.size; this.moods.push({ fog: this.env.fog, fogColor: this.env.fogColor, ambient: this.env.ambient, ...o, box: new THREE.Box3(c.clone().sub(new THREE.Vector3(s[0] / 2, s[1] / 2, s[2] / 2)), c.clone().add(new THREE.Vector3(s[0] / 2, s[1] / 2, s[2] / 2))) }); return this; }
   moodAt(p) { let m = null; for (const q of this.moods) if (q.box.containsPoint(p) && (!m || (q.priority ?? 0) >= (m.priority ?? 0))) m = q; return m ?? this.env; }
@@ -118,7 +124,7 @@ export class LevelBuilder {
   button(o) { const g = new Geo(), w = o.w ?? .16, h = o.h ?? .16; if (o.build) o.build(g); else g.box({ size: [w, h, .05], at: [0, 0, 0], tex: 'white', color: o.color ?? 0xd1373f, taper: [1, 1] }); const cap = g.build(o.glow ? { glow: o.glow } : {}); if (o.plate !== false) { const p = new Geo(); p.box({ size: [w + .08, h + .08, .04], at: [0, 0, -.035], tex: 'metal', color: o.plateColor ?? 0xe8cfa0 }); const b = new Button({ ...this.frame(o), cap, w, h }); b.object.add(p.build()); return this.addMech(b, o.id); } return this.addMech(new Button({ ...this.frame(o), cap, w, h }), o.id); }
   valve(o) { const g = new Geo(), r = o.r ?? .2; if (o.build) o.build(g); else { const p = []; for (let i = 0; i <= 8; i++) p.push([Math.cos(i / 4 * Math.PI) * r, Math.sin(i / 4 * Math.PI) * r, 0]); g.tube({ path: p, r: .024, seg: 4, tex: 'metal', color: o.color ?? 0xd1373f }); for (let i = 0; i < 3; i++) g.box({ size: [r * 2, .03, .02], rot: [0, 0, i * Math.PI / 3], tex: 'metal', color: o.color ?? 0xd1373f }); } return this.addMech(new Valve({ ...this.frame(o), wheel: g.build(), r }), o.id); }
   /** Painted sign. text: string or lines; style: { bg, fg, font, border, size (px of text), w/h pixels per metre 'ppm', glow, wobble } */
-  sign(o) { const { w = 1, h = .3, text = '', bg = 0xe8cfa0, fg = 0x1e1b2e, border = fg, font = 'Arial', ppm = 96, glow = 0, double = false, pad = 4 } = o, cv = document.createElement('canvas'); cv.width = Math.max(16, Math.round(w * ppm)); cv.height = Math.max(8, Math.round(h * ppm)); const c = cv.getContext('2d'), hx = (n) => '#' + n.toString(16).padStart(6, '0'); if (bg !== null) { c.fillStyle = hx(bg); c.fillRect(0, 0, cv.width, cv.height); } if (border !== null && bg !== null) { c.strokeStyle = hx(border); c.lineWidth = 2; c.strokeRect(2, 2, cv.width - 4, cv.height - 4); } const lines = Array.isArray(text) ? text : String(text).split('\n'); let px = o.size ?? Math.floor((cv.height - pad * 2) / lines.length * .82); c.font = `bold ${px}px ${font}`; while (px > 6 && Math.max(...lines.map((s) => c.measureText(s).width)) > cv.width - pad * 3) { px--; c.font = `bold ${px}px ${font}`; } c.fillStyle = hx(fg); c.textAlign = o.align ?? 'center'; c.textBaseline = 'middle'; lines.forEach((s, i) => c.fillText(s, o.align === 'left' ? pad * 2 : cv.width / 2, cv.height / 2 + (i - (lines.length - 1) / 2) * px * 1.18)); o.draw?.(c, cv); const m = new THREE.Mesh(planeGeo(w, h), mat(canvasTexture(cv), { glow, double, cut: bg === null ? .4 : 0, unique: true, tint: o.tint })); m.position.copy(this.w(o.at)); m.quaternion.copy(this.wQuat(o.rot ?? [0, o.yaw ?? 0, 0])); m.userData.canvas = cv; this.group.add(m); return m; }
+  sign(o) { const { w = 1, h = .3, text = '', bg = 0xe8cfa0, fg = 0x1e1b2e, ppm = 128, glow = 0, double = false } = o, cv = document.createElement('canvas'); cv.width = Math.max(32, Math.round(w * ppm)); cv.height = Math.max(16, Math.round(h * ppm)); const lines = Array.isArray(text) ? text : String(text).split('\n'); paintSign(cv, { lines, bg, fg, w, h, glow, size: o.size, align: o.align, font: o.font }); o.draw?.(cv.getContext('2d'), cv); const card = bg !== null && h < .42 && w < 2.2 && glow < .95, m = new THREE.Mesh(planeGeo(w, h), mat(canvasTexture(cv), { glow, double, ...(bg === null || card ? { blend: true } : {}), unique: true, tint: o.tint })); m.position.copy(this.w(o.at)); m.quaternion.copy(this.wQuat(o.rot ?? [0, o.yaw ?? 0, card ? Math.sin(this.group.children.length * 7.3) * .022 : 0])); m.userData.canvas = cv; this.group.add(m); return m; }
 
   // ------------------------------------------------------------ finishing
   /** Bake light into vertices (sun, lamps with shadows, ambient occlusion), then split into culled chunks. */
@@ -144,7 +150,7 @@ export class LevelBuilder {
       const M = mat(K.tex, { baked: true, ...(K.mo ?? {}) }); for (const idx of cells.values()) { const map = new Map(), O = { p: [], n: [], u: [], c: [], t: [], i: [] }; for (const j of idx) { let q = map.get(j); if (q === undefined) { q = map.size; map.set(j, q); for (let k = 0; k < 3; k++) { O.p.push(K.p[j * 3 + k]); O.n.push(K.n[j * 3 + k]); O.t.push(K.c[j * 3 + k]); O.c.push(K.c[j * 3 + k] * K.l[j * 3 + k]); } O.u.push(K.u[j * 2], K.u[j * 2 + 1]); } O.i.push(q); }
         const b = Geo.toBuffer(O); b.setAttribute('tint', new THREE.Uint8BufferAttribute(new Uint8Array(O.t.map((x) => Math.min(255, x * 255))), 3, true)); const m = new THREE.Mesh(b, M); m.matrixAutoUpdate = false; m.userData.chunk = true; this.group.add(m); tris += O.i.length / 3; draws++; }
     }
-    this.stats = { verts: total, tris, chunks: draws }; this.geo = null; if (ENV.sky) this.group.add(this.skyDome(ENV.sky)); return this;
+    this.stats = { verts: total, tris, chunks: draws }; this.geo = null; if (ENV.sky) this.group.add(this.skyDome(ENV.sky)); halos(this); dust(this, ENV.dust ?? {}); if (ENV.mist) mist(this, ENV.mist); return this;
   }
   /** sky: { top, mid, bottom, stars, build(g) } big inverted dome that follows the camera. */
   skyDome(s) { const g = new Geo(); const R = 60, A = [[R, -18, s.bottom ?? s.mid], [R, 0, s.bottom ?? s.mid], [R * .92, 12, s.mid], [R * .6, 36, s.top], [0, 48, s.top]]; for (let j = 0; j < 4; j++) for (let i = 0; i < 12; i++) { const P = (r, y, k) => { const a = k / 12 * Math.PI * 2; return [Math.sin(a) * r, y, Math.cos(a) * r]; }; const [r0, y0, c0] = A[j], [r1, y1, c1] = A[j + 1]; g.quad(P(r0, y0, i + 1), P(r0, y0, i), P(r1, y1, i), P(r1, y1, i + 1), { tex: s.tex ?? 'white', colors: [c0, c0, c1, c1], mat: { unlit: true, fog: 0 } }); } s.build?.(g); const m = g.build(); m.traverse((o) => { o.frustumCulled = false; o.renderOrder = -10; if (o.material) o.material.depthWrite = false; }); m.userData.sky = true; this.ticks.push(() => m.position.copy(G.player.head)); return m; }

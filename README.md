@@ -2,7 +2,7 @@
 
 A round-based multiplayer horror game for headset browsers, mouse and keyboard. One of you is the monster. Everybody else is a small monkey who repairs machines, throws the breakers and runs.
 
-**Play:** open the page, press PRACTISE WITH BOTS, or OPEN A LOBBY and send a friend the code. In a headset, open the same page in its browser and press the VR button.
+**Play:** open the page, press Play with bots, or Open a lobby and send a friend the code. In a headset, open the same page in its browser and press the VR button.
 
 | | Mouse and keyboard | Headset |
 |---|---|---|

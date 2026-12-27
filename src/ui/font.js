@@ -1,122 +1,20 @@
-// The Department's own lettering, drawn dot by dot: 'small' (one dot thick) and 'bold' (two dots thick). Capitals are 7 dots high, tails reach 2 below.
-// Every size is a whole multiple of a dot, across and down separately, so tall headings look like an old terminal.
-const ART = [['ABCDEFGHI', `
-.###. ####. .###. ####. ##### ##### .###. #...# ###
-#...# #...# #...# #...# #.... #.... #...# #...# .#.
-#...# #...# #.... #...# #.... #.... #.... #...# .#.
-##### ####. #.... #...# ####. ####. #.### ##### .#.
-#...# #...# #.... #...# #.... #.... #...# #...# .#.
-#...# #...# #...# #...# #.... #.... #...# #...# .#.
-#...# ####. .###. ####. ##### #.... .###. #...# ###`], ['JKLMNOPQR', `
-..### #...# #.... #...# #...# .###. ####. .###. ####.
-...#. #..#. #.... ##.## ##..# #...# #...# #...# #...#
-...#. #.#.. #.... #.#.# #.#.# #...# #...# #...# #...#
-...#. ##... #.... #.#.# #..## #...# ####. #...# ####.
-...#. #.#.. #.... #...# #...# #...# #.... #.#.# #.#..
-#..#. #..#. #.... #...# #...# #...# #.... #..#. #..#.
-.##.. #...# ##### #...# #...# .###. #.... .##.# #...#`], ['STUVWXYZ', `
-.#### ##### #...# #...# #...# #...# #...# #####
-#.... ..#.. #...# #...# #...# #...# #...# ....#
-#.... ..#.. #...# #...# #...# .#.#. .#.#. ...#.
-.###. ..#.. #...# #...# #.#.# ..#.. ..#.. ..#..
-....# ..#.. #...# #...# #.#.# .#.#. ..#.. .#...
-....# ..#.. #...# .#.#. ##.## #...# ..#.. #....
-####. ..#.. .###. ..#.. #...# #...# ..#.. #####`], ['abcdefghi', `
-..... #.... ..... ....# ..... ..##. ..... #.... .#.
-..... #.... ..... ....# ..... .#... ..... #.... ...
-.###. ####. .###. .#### .###. ####. .#### ####. ##.
-....# #...# #.... #...# #...# .#... #...# #...# .#.
-.#### #...# #.... #...# ##### .#... #...# #...# .#.
-#...# #...# #.... #...# #.... .#... #...# #...# .#.
-.#### ####. .###. .#### .###. .#... .#### #...# ###
-..... ..... ..... ..... ..... ..... ....# ..... ...
-..... ..... ..... ..... ..... ..... .###. ..... ...`], ['jklmnopqr', `
-...# #.... ##. ..... ..... ..... ..... ..... ....
-.... #.... .#. ..... ..... ..... ..... ..... ....
-..## #..#. .#. ##.#. ####. .###. ####. .#### #.##
-...# #.#.. .#. #.#.# #...# #...# #...# #...# ##..
-...# ##... .#. #.#.# #...# #...# #...# #...# #...
-...# #.#.. .#. #.#.# #...# #...# #...# #...# #...
-...# #..#. ### #.#.# #...# .###. ####. .#### #...
-#..# ..... ... ..... ..... ..... #.... ....# ....
-.##. ..... ... ..... ..... ..... #.... ....# ....`], ['stuvwxyz', `
-..... .#... ..... ..... ..... ..... ..... .....
-..... .#... ..... ..... ..... ..... ..... .....
-.#### ####. #...# #...# #...# #...# #...# #####
-#.... .#... #...# #...# #.#.# .#.#. #...# ...#.
-.###. .#... #...# #...# #.#.# ..#.. #...# ..#..
-....# .#... #...# .#.#. #.#.# .#.#. #...# .#...
-####. ..##. .#### ..#.. .#.#. #...# .#### #####
-..... ..... ..... ..... ..... ..... ....# .....
-..... ..... ..... ..... ..... ..... .###. .....`], ['0123456789', `
-.###. ..#.. .###. ##### ...#. ##### .###. ##### .###. .###.
-#...# .##.. #...# ...#. ..##. #.... #...# ....# #...# #...#
-#..## ..#.. ....# ..#.. .#.#. ####. #.... ...#. #...# #...#
-#.#.# ..#.. ...#. .###. #..#. ....# ####. ...#. .###. .####
-##..# ..#.. ..#.. ....# ##### ....# #...# ..#.. #...# ....#
-#...# ..#.. .#... #...# ...#. #...# #...# ..#.. #...# #...#
-.###. .###. ##### .###. ...#. .###. .###. ..#.. .###. .###.`], ['.,:;!?\'"`’', `
-. .. . .. # .###. # #.# #. #
-. .. . .. # #...# # #.# .# #
-. .. # .# # ....# . ... .. .
-. .. . .. # ...#. . ... .. .
-. .. . .. # ..#.. . ... .. .
-. .. . .. . ..... . ... .. .
-# .# # .# # ..#.. . ... .. .
-. #. . #. . ..... . ... .. .`], ['-–_=+*/\\|~', `
-.... ..... ..... .... ..... ..... ....# #.... # .....
-.... ..... ..... .... ..#.. #.#.# ...#. .#... # .....
-.... ..... ..... #### ..#.. .###. ...#. .#... # .#..#
-#### ##### ..... .... ##### ##### ..#.. ..#.. # #.##.
-.... ..... ..... #### ..#.. .###. .#... ...#. # .....
-.... ..... ..... .... ..#.. #.#.# .#... ...#. # .....
-.... ..... ##### .... ..... ..... #.... ....# # .....`], ['()[]<>{}', `
-.## ##. ### ### ...# #... ..## ##..
-#.. ..# #.. ..# ..#. .#.. .#.. ..#.
-#.. ..# #.. ..# .#.. ..#. .#.. ..#.
-#.. ..# #.. ..# #... ...# #... ...#
-#.. ..# #.. ..# .#.. ..#. .#.. ..#.
-#.. ..# #.. ..# ..#. .#.. .#.. ..#.
-.## ##. ### ### ...# #... ..## ##..`], ['#@%&$§£•×→✓', `
-.#.#. .###. ##..# .##.. ..#.. .###. ..##. .... ..... ..... ......
-.#.#. #...# ##.#. #..#. .#### #.... .#..# .... #...# ..#.. .....#
-##### #.### ...#. #..#. #.#.. .##.. .#... .##. .#.#. ...#. ....##
-.#.#. #.#.# ..#.. .##.. .###. #..#. ###.. #### ..#.. ##### #..##.
-##### #.### .#... #..## ..#.# .##.. .#... #### .#.#. ...#. ####..
-.#.#. #.... .#.## #..#. ####. ...#. .#... .##. #...# ..#.. .##...
-.#.#. .###. #..## .##.# ..#.. ###.. ##### .... ..... ..... ......`]];
-// letters whose two-dot version needs more room than smearing gives
-const FAT = [['MNWmw', `
-##...## ##..## ##...## ....... .......
-###.### ###.## ##...## ....... .......
-####### ###### ##...## ######. ##...##
-##.#.## ###### ##.#.## ##.#.## ##.#.##
-##...## ##.### ####### ##.#.## ##.#.##
-##...## ##..## ###.### ##.#.## #######
-##...## ##..## ##...## ##.#.## .##.##.`], ['#@%&*✓', `
-.##.##. .#####. ##...## .###... .#.#.#. .......
-####### ##...## ##..##. ##.##.. ..###.. .....##
-.##.##. ##.#### ...##.. ##.##.. ####### ....##.
-.##.##. ##.#.## ..##... .###... ..###.. ##.##..
-####### ##.#### .##.... ##.#### .#.#.#. .###...
-.##.##. ##..... ##..##. ##..##. ....... ..#....
-.##.##. .#####. #...### .###.## ....... .......`]];
-const parse = (sets, into, smear) => { for (const [chars, art] of sets) { const rows = art.trim().split('\n').map((r) => r.trim().split(/\s+/)); [...chars].forEach((ch, i) => { const g = rows.map((r) => r[i]), w = g[0].length + (smear ? 1 : 0); into.set(ch, { w, rows: g.map((r) => { let b = 0; for (let x = 0; x < r.length; x++) if (r[x] === '#') b |= smear ? 3 << x : 1 << x; return b; }) }); }); } return into; };
-export const FONTS = { small: parse(ART, new Map([[' ', { w: 3, rows: [] }]])), bold: parse(FAT, parse(ART, new Map([[' ', { w: 3, rows: [] }]]), true)) };
+// Lettering for the page, the view on a monitor and the boards in a headset.
 /** Capital height, line to line, and tail, in dots. */
 export const CAP = 7, LINE = 10, TAIL = 2;
-const same = { '‘': '\'', '“': '"', '”': '"', '—': '–', '…': '.', '·': '•' }, glyph = (f, ch) => f.get(ch) ?? f.get(same[ch]) ?? f.get(ch.normalize('NFD')[0]) ?? f.get('?');
 const css = (c) => typeof c === 'number' ? '#' + c.toString(16).padStart(6, '0') : c;
-/** o: { bold, sx, sy, gap, mono: cell width in dots } */
-export function measure(s, o = {}) { const f = o.bold ? FONTS.bold : FONTS.small, k = o.sx ?? 1, gap = o.gap ?? 1; let w = 0; for (const ch of String(s)) w += (o.mono ?? glyph(f, ch).w + gap) * k; return Math.max(0, w - gap * k); }
-/** Draw at the top left of the capitals. Extra o: { color, align: 'left'|'center'|'right', worn: 0..1 (missing ink), r: random for it, jump: chance that a letter sits a dot off }. Returns the width. */
+// The page and the view write with a real typeface (Plain, render/fonts.js) in the measures of the old dot letters: capitals CAP high.
+const probe = document.createElement('canvas').getContext('2d'), FACE = (px, bold) => `${bold ? 600 : 500} ${px}px Plain, "Arial Narrow", sans-serif`, shape = (o) => { const ky = o.sy ?? o.sx ?? 1, kx = o.sx ?? 1; return [10.4 * ky, Math.min(1.12, Math.max(.8, .6 + .4 * kx / ky))]; };
+/** How many real pixels one dot gets on canvases made with canvas2d. */
+export const FINE = 4;
+/** Set the size of a canvas in dots and get its context, scaled so that everything is still counted in dots. cv.w, cv.h: the size in dots. */
+export function canvas2d(cv, w, h) { cv.w = w; cv.h = h; cv.width = Math.ceil(w * FINE); cv.height = Math.ceil(h * FINE); const c = cv.getContext('2d'); c.setTransform(FINE, 0, 0, FINE, 0, 0); return c; }
+/** A panel with soft corners. */
+export function panel(c, x, y, w, h, color, r = 2.5) { c.fillStyle = css(color); c.beginPath(); c.roundRect(x, y, w, h, r); c.fill(); }
+/** o: { bold, sx, sy }: width in dots */
+export function measure(s, o = {}) { const [px, k] = shape(o); probe.font = FACE(px, o.bold); return Math.ceil(probe.measureText(String(s)).width * k); }
+/** Draw at the top left of the capitals. Extra o: { color, align: 'left'|'center'|'right' }. Returns the width. */
 export function draw(c, s, x, y, o = {}) {
-  s = String(s); const f = o.bold ? FONTS.bold : FONTS.small, kx = o.sx ?? 1, ky = o.sy ?? kx, gap = o.gap ?? 1, w = measure(s, o), r = o.r ?? Math.random; c.fillStyle = css(o.color ?? 0x1e1b2e); x = Math.round(o.align === 'center' ? x - w / 2 : o.align === 'right' ? x - w : x); y = Math.round(y);
-  for (const ch of s) {
-    const g = glyph(f, ch), step = o.mono ?? g.w + gap, ox = x + (o.mono ? Math.floor((o.mono - gap - g.w) / 2) * kx : 0), oy = y + (o.jump && r() < o.jump ? (r() < .5 ? -1 : 1) : 0);
-    for (let j = 0; j < g.rows.length; j++) { const b = g.rows[j]; if (!b) continue; if (o.worn) { for (let i = 0; i < g.w; i++) if (b >> i & 1 && r() > o.worn) c.fillRect(ox + i * kx, oy + j * ky, kx, ky); continue; } for (let i = 0; i < g.w; i++) if (b >> i & 1) { let n = 1; while (b >> (i + n) & 1) n++; c.fillRect(ox + i * kx, oy + j * ky, n * kx, ky); i += n; } }
-    x += step * kx;
-  } return w;
+  const [px, k] = shape(o), w = measure(s, o); c.save(); c.translate(o.align === 'center' ? x - w / 2 : o.align === 'right' ? x - w : x, y + CAP * (o.sy ?? o.sx ?? 1)); c.scale(k, 1); c.font = FACE(px, o.bold); c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.fillStyle = css(o.color ?? 0x1e1b2e); c.fillText(String(s), 0, 0); c.restore(); return w;
 }
 /** Break text into lines no wider than w pixels. Line breaks in the text are kept; words too long for a line are cut. */
 export function wrap(s, w, o = {}) {
@@ -124,5 +22,3 @@ export function wrap(s, w, o = {}) {
 }
 /** Shorten to fit, with a full stop where the rest was. */
 export function fit(s, w, o = {}) { s = String(s); if (measure(s, o) <= w) return s; while (s.length > 1 && measure(s.trimEnd() + '..', o) > w) s = s.slice(0, -1); return s.trimEnd() + '..'; }
-/** Ready-made canvas with one line of lettering on nothing. For the page and for labels. */
-export function lettering(s, o = {}) { const cv = document.createElement('canvas'), k = o.sx ?? 1, ky = o.sy ?? k; cv.width = Math.max(1, measure(s, o)); cv.height = (CAP + (/[a-z,;?Q()]/.test(s) ? TAIL : 0)) * ky; draw(cv.getContext('2d'), s, 0, 0, o); return cv; }

@@ -5,7 +5,7 @@ import { G } from '../core/g.js';
 import { mat } from '../render/psx.js';
 import { canvasTexture } from '../render/textures.js';
 import { planeGeo } from '../levels/builder.js';
-import { draw } from './font.js';
+import { canvas2d, draw, panel } from './font.js';
 import { setting } from './settings.js';
 const W = 200, ROW = 25, TOP = 30, WIDE = .56, keep = (k, v) => { G.save.data.settings[k] = v; G.save.commit(); }, next = (l, x) => l[(l.indexOf(x) + 1) % l.length];
 class VRMenu {
@@ -23,9 +23,9 @@ class VRMenu {
     ];
   }
   paint() {
-    if (!this.open) return; const l = this.list = this.rows(), H = TOP + l.length * ROW + 6; if (!this.cv || this.cv.height !== H) { this.cv = document.createElement('canvas'); this.cv.width = W; this.cv.height = H; this.build(H); } const c = this.cv.getContext('2d');
-    c.fillStyle = '#241636'; c.fillRect(0, 0, W, H); c.fillStyle = '#e9d3a2'; c.fillRect(2, 2, W - 4, H - 4); const on = G.net?.online; draw(c, on ? 'MENU' : 'PAUSED', W / 2, 5, { align: 'center', bold: true, sx: 2, sy: 2, color: 0x241636 });
-    l.forEach(([t, , col], i) => { const y = TOP + i * ROW; c.fillStyle = '#241636'; c.fillRect(8, y, W - 16, ROW - 4); c.fillStyle = col ? '#d1373f' : '#fff4dc'; c.fillRect(9, y + 1, W - 18, ROW - 7); draw(c, t, W / 2, y + 6, { align: 'center', bold: true, color: col ? 0xfff4dc : 0x241636 }); }); this.tex.needsUpdate = true;
+    if (!this.open) return; const l = this.list = this.rows(), H = TOP + l.length * ROW + 6; if (!this.cv || this.cv.h !== H) { this.cv = document.createElement('canvas'); canvas2d(this.cv, W, H); this.build(H); } const c = this.cv.getContext('2d');
+    c.fillStyle = '#121115'; c.fillRect(0, 0, W, H); const on = G.net?.online; draw(c, on ? 'MENU' : 'PAUSED', W / 2, 5, { align: 'center', bold: true, sx: 1.8, sy: 1.8, color: 0xf2efe8 });
+    l.forEach(([t, , col], i) => { const y = TOP + i * ROW; panel(c, 8, y, W - 16, ROW - 4, col ? 0xb8362e : 0x2c2a30, 3); draw(c, t, W / 2, y + 7, { align: 'center', bold: true, color: 0xf2efe8 }); }); this.tex.needsUpdate = true;
   }
   build(H) {
     const old = this.mesh; this.tex = canvasTexture(this.cv); const m = this.mesh = new THREE.Mesh(planeGeo(WIDE, WIDE * H / W), mat(this.tex, { unlit: true, fog: 0, unique: true, double: true })); if (old) { m.position.copy(old.position); m.quaternion.copy(old.quaternion); m.scale.copy(old.scale); this.drop(old); } G.scene.add(m);

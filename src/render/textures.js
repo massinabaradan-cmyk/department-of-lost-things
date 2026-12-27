@@ -5,13 +5,14 @@ import { G } from '../core/g.js';
 const painters = new Map(), made = new Map(), live = new Set();
 // two looks: soft (the default) and hard pixels. Hard pixels have no mipmaps on a monitor; in a headset the crawl would hurt, so there they come back
 let soft = true;
-const filter = (t) => { const s = soft || t.userData.smooth; t.magFilter = s ? THREE.LinearFilter : THREE.NearestFilter; t.minFilter = s ? THREE.LinearMipmapLinearFilter : G.xr ? THREE.NearestMipmapLinearFilter : THREE.NearestFilter; t.anisotropy = s ? 4 : 1; };
+const filter = (t) => { const s = soft || t.userData.smooth; t.magFilter = s ? THREE.LinearFilter : THREE.NearestFilter; t.minFilter = s ? THREE.LinearMipmapLinearFilter : G.xr ? THREE.NearestMipmapLinearFilter : THREE.NearestFilter; t.anisotropy = s ? 8 : 1; };
 const again = () => { for (const r of live) { const t = r.deref(); if (!t) { live.delete(r); continue; } filter(t); t.needsUpdate = true; } };
 G.events.on('xr', again);
 /** true: soft textures. false: hard pixels. */
 export function setSoft(on) { if (on !== soft) { soft = on; again(); repaint(/./); } }
 /** paint('brick', 64, (P) => {...}) or paint('sign', [128, 64], fn). P is a Painter. */
 export function paint(name, size, fn) { painters.set(name, { size: Array.isArray(size) ? size : [size, size], fn }); }
+export const painterOf = (name) => painters.get(name);
 export function texNames() { return [...painters.keys()]; }
 export function canvasTexture(cv, smooth = false) {
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping;

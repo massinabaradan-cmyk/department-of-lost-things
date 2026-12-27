@@ -66,3 +66,9 @@ paint('gore_view', [160, 128], (P) => {
 });
 /** The same six on one sheet, three by two, so that all the marks in a room are a single draw call. */
 paint('gore_marks', [192, 128], (P) => { P.clear(); const cv = document.createElement('canvas'); cv.width = cv.height = 64; Object.entries(DECALS).forEach(([name, f], i) => { f(P.sub(cv, name)); P.c.drawImage(cv, i % 3 * 64, (i / 3 | 0) * 64); }); });
+// Without pixels: soft lumps of meat, and blood that is one dark colour with a skin on it. The shine comes from the light, not from the picture.
+const mixed = (cols, at) => { const C = cols.map((c) => [c >> 16, (c >> 8) & 255, c & 255]); return (d, o, x, y) => { const v = Math.max(0, Math.min(.999, at(x, y))) * (C.length - 1), i = Math.floor(v), f = v - i; for (let k = 0; k < 3; k++) d[o + k] = C[i][k] * (1 - f) + C[i + 1][k] * f; d[o + 3] = 255; }; };
+paint('gore_wet', 128, (P) => { const n = P.cloud(50, 50, 2), m = P.cloud(17, 17, 2); P.scan(mixed(pick([0x240308, 0x4a070c, 0x6e0c10], [0x14101e, 0x2a2640, 0x4a4668]), (x, y) => .2 + n(x, y) * .5 + m(x, y) * .2)); });
+paint('gore_flesh', 128, (P) => { const n = P.cloud(40, 40, 2), m = P.cloud(14, 20, 3); P.scan(mixed(pick([0x35060c, 0x6a1016, 0x8e2424, 0xb2604a], [0x7a7088, 0xbcb0b4, 0xe8ded2, 0xf6eee0]), (x, y) => n(x, y) * .55 + m(x, y) * .4)); });
+paint('gore_muscle', 128, (P) => { const n = P.cloud(6, 70, 3), m = P.cloud(40, 40, 2); P.scan(mixed(pick([0x35060c, 0x6e1218, 0x96302c, 0xb87a62], [0x7a7088, 0xbcb0b4, 0xe8ded2, 0xf6eee0]), (x, y) => n(x, y) * .7 + m(x, y) * .25)); });
+paint('gore_bone', 128, (P) => { const n = P.cloud(40, 40, 2), m = P.cloud(10, 60, 2); P.scan(mixed([0x7a5a48, 0xb8a084, 0xd8c8aa], (x, y) => .35 + n(x, y) * .4 + m(x, y) * .25)); });

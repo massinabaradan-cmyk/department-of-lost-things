@@ -10,16 +10,20 @@ import { Interact } from './interact/interact.js';
 import { loadLevel, LEVELS } from './levels/index.js';
 import { installDebug } from './core/debug.js';
 import './render/paint/index.js';
+import { loadFonts } from './render/fonts.js';
 import * as items from './items/index.js';
 
 const q = new URLSearchParams(location.search);
 async function boot() {
-  G.physics = await Physics.load(); const canvas = document.getElementById('view'); G.engine = new Engine(canvas); G.input = new Input(canvas); G.lights = new Lights(); G.THREE = THREE; G.items = items;
+  [G.physics] = await Promise.all([Physics.load(), loadFonts()]); const canvas = document.getElementById('view'); G.engine = new Engine(canvas); G.input = new Input(canvas); G.lights = new Lights(); G.THREE = THREE; G.items = items;
   G.player = new Player(G.camera); G.scene.add(G.player.rig); G.interact = new Interact(); G.loadLevel = loadLevel;
   G.engine.manual = q.has('manual');
   // optional systems: each module exports install(G) and may add G.<name> plus an update(dt)
   for (const [name, load] of SYSTEMS) { if (name === 'net' && window.LOST_SOLO) continue; try { const m = await load(); const s = await m.install?.(G); if (s) { G[name] = s; if (s.update) G.systems.push(s); } } catch (e) { console.error(`system ${name} failed to start`, e); } }
+  /** A blow stops the world for a blink. Alone and on a screen only: it would make a headset sick and a lobby disagree. */
+  G.punch = (s) => { if (!G.xr && !G.net?.online) G.held = Math.max(G.held ?? 0, s); };
   G.engine.start((dt) => {
+    if (G.held > 0) { G.held -= dt; dt *= .06; }
     if (G.level && G.playing && G.paused) { G.player.update(dt); G.interact.update(dt); } else if (G.level && G.playing) { G.player.update(dt); G.physics.step(dt); G.interact.update(dt); G.level.update(G.time, dt); }
     for (const s of G.systems) s.update(dt);
     G.scene.updateMatrixWorld(); G.lights.update(G.player.head, G.time); G.engine.clearTo(U.uFogCol.value, G.level?.env.sky ? 1 : .22);
