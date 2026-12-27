@@ -14,6 +14,6 @@ A round-based multiplayer horror game for headset browsers, mouse and keyboard. 
 | Menu | Escape | B or Y |
 | Your list | Tab | your left wrist |
 
-Two maps (Talltown, an abandoned amusement park, and the Glove Works) and two playable monsters (Tall Paul and the Brute), with three takedowns each. Pick both in the break room. It is a horror game with cartoon-monkey gore; Settings can turn that into ink and stuffing. The Mimic and the Crawler are announced in the break room as not built yet. Most sounds are cut from CC0 recordings, listed in [CREDITS](assets/sounds/CREDITS.md).
+Two maps (Talltown, an abandoned amusement park, and the Glove Works) and two playable monsters (Tall Paul and the Troop), both former monkeys. A caught monkey becomes a ragdoll: throw it, slam it, tear it, or carry it to LOST CHILDREN to bring it back. Pick both in the break room. It is a horror game with cartoon-monkey gore; Settings can turn that into ink and stuffing. The Mimic and the Crawler are announced in the break room as not built yet. Most sounds are cut from CC0 recordings, listed in [CREDITS](assets/sounds/CREDITS.md).
 
 No build step: plain ES modules, three.js, Rapier and PeerJS are in `vendor/`. To run it here: `node tests/serve.mjs` or any static web server. More in [docs](docs/ARCHITECTURE.md).

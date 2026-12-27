@@ -163,9 +163,18 @@ export class Clerk {
     const was = SHIFT.copy(this.pos); if (good(P.head)) this.pos.copy(P.head); if (good(P.quat) && num(P.quat.w) && P.quat.lengthSq?.() > 1e-6) this.q.copy(P.quat).normalize(); if (good(P.vel)) this.vel.copy(P.vel).clampLength(0, 20);
     const shift = SHIFT.subVectors(this.pos, was); if (this.fresh || shift.length() > 1.2) { this.settle = true; if (!this.fresh && shift.length() > 3) this.gone = 2.5; shift.set(0, 0, 0); } this.shift = shift;
     (P.hands ?? []).slice(0, 2).forEach((h, i) => { const m = this.hands[i], d = TMP, at = this.first && h?.view ? h.view : h?.pos, turned = this.first && h?.view ? h.viewQuat : h?.quat; if (h && good(at)) { d.copy(at).sub(this.pos); m.on = d.length() < 1.9; m.p.copy(d); } if (h && good(turned) && num(turned.w) && turned.lengthSq?.() > 1e-6) m.q.copy(turned).normalize(); m.grip = clamp(+h?.grip || 0, 0, 1); m.touch = !!h?.touching; });
-    this.grounded = P.grounded ?? this.guessGround(); this.id = P.id; this.isMe = !!P.local; this.look3 = good(P.lookAt) ? P.lookAt : null; this.strain = +P.effort || 0; this.act = MOODS[P.mood] ?? null; this.object.position.copy(this.pos); this.solve(dt);
+    this.grounded = P.grounded ?? this.guessGround(); this.id = P.id; this.isMe = !!P.local; this.look3 = good(P.lookAt) ? P.lookAt : null; this.strain = +P.effort || 0; this.act = MOODS[P.mood] ?? null; this.object.position.copy(this.pos); if (P.rag) this.limp(P.rag, dt); else this.solve(dt);
   }
   guessGround() { return Math.abs(this.vel.y) < .7 && (this.floor ?? 9) < EYE + .12; }
+  /** Nobody at home: every joint is where the ragdoll says. Its frame (right, up along the spine, back) replaces the upright one. */
+  limp(L, dt) {
+    this.dt = dt; this.t += dt; const snap = this.settle; this.settle = this.fresh = false; this.grounded = false; this.hang = false; this.run = 0; const H = this.headJ, rel = (i, o) => o.copy(L.p[i]).sub(this.pos), N = rel(1, NECK), B = rel(2, this.rump), u = this.upV ??= v3(), s = this.rgt = L.right, b = this.bakV ??= v3(); u.subVectors(N, B).normalize(); b.crossVectors(s, u);
+    this.turn = (o, x, y, z) => { const X = x, Y2 = y, Z2 = z; return o.set(s.x * X + u.x * Y2 + b.x * Z2, s.y * X + u.y * Y2 + b.y * Z2, s.z * X + u.z * Y2 + b.z * Z2); }; const turn = this.turn, f = Math.hypot(s.x, s.z); if (f > .2) this.yaw = Math.atan2(-s.z, s.x); this.cy = Math.cos(this.yaw); this.sy = Math.sin(this.yaw);
+    H.quaternion.copy(this.q); H.position.set(0, -EYEY, HEADZ).applyQuaternion(this.q); H.scale.set(1, 1, 1); N.addScaledVector(b, .03); this.pourTrunk(N, B, 1, 0, this.cy, this.sy);
+    this.hands.forEach((h, i) => { const gone = L.torn.has(3 + i), m = this.mitts[i], sd = i ? 1 : -1; h.on = !gone; m.h.visible = !gone; if (gone) h.p.copy(h.a).addScaledVector(s, sd * .05); else rel(3 + i, h.p); h.b.copy(h.p); this.joint(h, turn(PO, sd * .6, -.2, .7), gone ? .06 : .6, dt); if (!gone) { h.q.setFromUnitVectors(TMP.set(0, 0, -1), HO.subVectors(h.p, h.k).normalize()); m.h.position.copy(h.p); m.h.quaternion.copy(h.q); h.curl += (.35 - h.curl) * damp(9, dt); for (const g of m.f) { g.a.rotation.set(-.4, 0, 0); g.b.rotation.set(-.5, 0, 0); } } });
+    this.legs.forEach((g, i) => { const gone = L.torn.has(5 + i), sd = i ? 1 : -1, J = this.feet[i]; turn(g.a, sd * .082, .035, -.02).add(B); if (gone) g.p.copy(g.a).addScaledVector(u, -.05); else rel(5 + i, g.p); g.b.copy(g.p); J.position.copy(g.p); J.rotation.set(-.6, this.yaw, 0); J.visible = !gone; this.joint(g, turn(PO, sd * .6, .1, -1), gone ? .06 : .25, dt); });
+    this.feel(dt); this.express(dt); this.swing(dt, snap, B); this.neckJ.position.copy(N); this.neckJ.quaternion.setFromAxisAngle(UP, this.yaw); this.rig.update(); this.cast(B); this.rgt = null;
+  }
   /** Height of the floor under the clerk, counted from the head. */
   get ground() { return -clamp(this.floor ?? EYE, .4, EYE + .16); }
   solve(dt) {
@@ -188,7 +197,7 @@ export class Clerk {
     for (const [t, w, d, f] of TRUNK) {
       const q = 1 - t, X = N.x * q * q + mid.x * 2 * q * t + B.x * t * t, Y = N.y * q * q + mid.y * 2 * q * t + B.y * t * t, Z = N.z * q * q + mid.z * 2 * q * t + B.z * t * t; D.set((mid.x - N.x) * q + (B.x - mid.x) * t, (mid.y - N.y) * q + (B.y - mid.y) * t, (mid.z - N.z) * q + (B.z - mid.z) * t).normalize();
       // ring across the spine: s = the clerk's right, b = the back
-      let sx = cy, sY = 0, sz = -sy; const k = sx * D.x + sz * D.z; sx -= k * D.x; sY -= k * D.y; sz -= k * D.z; const L = Math.hypot(sx, sY, sz) || 1; sx /= L; sY /= L; sz /= L; const bx = D.y * sz - D.z * sY, by = D.z * sx - D.x * sz, bz = D.x * sY - D.y * sx, m = Math.sin(clamp(t, 0, 1) * Math.PI), g = lerp(1, fat, m) * (1 + breath * .016 * m);
+      const g0 = this.rgt; let sx = g0 ? g0.x : cy, sY = g0 ? g0.y : 0, sz = g0 ? g0.z : -sy; const k = sx * D.x + sz * D.z; sx -= k * D.x; sY -= k * D.y; sz -= k * D.z; const L = Math.hypot(sx, sY, sz) || 1; sx /= L; sY /= L; sz /= L; const bx = D.y * sz - D.z * sY, by = D.z * sx - D.x * sz, bz = D.x * sY - D.y * sx, m = Math.sin(clamp(t, 0, 1) * Math.PI), g = lerp(1, fat, m) * (1 + breath * .016 * m);
       for (let i = 0; i <= SEG; i++) { const a = (i % SEG) / SEG * TAU, x = Math.sin(a) * w * g, z = Math.cos(a) * d * g - f; put(X + sx * x + bx * z, Y + sY * x + by * z, Z + sz * x + bz * z); }
       if (t === SHOULDER) for (const i of [0, 1]) { const s = i ? .096 : -.096; this.hands[i].a.set(X + sx * s, Y + sY * s + .012, Z + sz * s); }
     }

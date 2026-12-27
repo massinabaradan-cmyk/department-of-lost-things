@@ -4,7 +4,7 @@ Everything hangs on one object, `G` (`src/core/g.js`). `src/main.js` starts the 
 
 | Folder | What |
 |---|---|
-| `src/round/` | the game: `round.js` (phases, roles, takedowns, spectators, the host's rules), `tasks.js` (the machines), `brute.js` (body and takedown), `monsters.js` (roster and numbers), `bots.js` (solo practice only) |
+| `src/round/` | the game: `round.js` (phases, roles, takedowns, spectators, the host's rules), `tasks.js` (the machines), `brute.js` (body), `flesh.js` (monster parts), `rags.js` (ragdolls), `monsters.js` (roster and numbers), `bots.js` (solo practice only) |
 | `src/levels/` | `lobby.js`, `plant.js`, and `builder.js`, which turns boxes into one lit, baked place. A level is built the same everywhere from its seed |
 | `src/player/` | arm locomotion and desktop movement, the monkey's body and looks |
 | `src/interact/` | hands on things: levers, buttons, wheels, sliders, balls |
@@ -15,7 +15,7 @@ Everything hangs on one object, `G` (`src/core/g.js`). `src/main.js` starts the 
 
 **A new machine:** a function in `tasks.js` that calls `task(L, {...})` once and `R().work(id)` for each finished step, `R().oops(pos)` for a loud mistake. Place it in a level.
 
-**A new monster:** an entry in `monsters.js` (sizes, sounds), a body like `brute.js` or `paul.js` listed in `BODY` in `round.js`, its input in `hunt()`, takedowns in `takedowns.js` (curves over time, picked at random by the host), its bot in `bots.js`.
+**A new monster:** an entry in `monsters.js` (sizes, sounds), a body like `brute.js` or `paul.js` listed in `BODY` in `round.js`, its input in `hunt()`, what it does with a body is shared, in `rags.js` (curves over time, picked at random by the host), its bot in `bots.js`.
 
 **A new map:** a file in `src/levels/`, listed in `index.js` and in `PLACES` in `round.js`. Its own words go in `L.words`, doors for Tall Paul in `marks.hatch`. It needs `marks.cage`, spawns, `L.tasks` with two `final` ones, `L.exit`, `L.free(pos)`, `L.gateOpen(id)`, `L.barricades` and paths.
 

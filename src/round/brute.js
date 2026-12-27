@@ -1,44 +1,35 @@
-// The Brute: a stuffed strongman with work gloves for fists, a boiler for a back and a wind-up key nobody remembers winding.
+// The Troop (id 'brute'): everybody who did not get out of the Glove Works, in one skin. Six faces that do not agree, arms plaited from arms,
+// and it walks on its knuckles because it is far too heavy for legs.
 // It takes the same pose as a monkey ({ head, quat, vel, hands }), so the network, the bots and a player drive it alike.
 import * as THREE from 'three';
 import { G } from '../core/g.js';
 import { Rig, clamp, lerp } from '../creatures/rig.js';
-import { pebble } from '../player/sculpt.js';
+import { pebble, sausage } from '../player/sculpt.js';
+import { gib } from '../render/gore.js';
+import * as F from './flesh.js';
 const v3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), FWD = v3(0, 0, -1), TAU = Math.PI * 2;
 export const BRUTE_EYE = 1.24;
-const HIDE = { tex: 'brute_hide', uv: [0, 0, 2, 1] }, PATCH = { tex: 'brute_patch', uv: 'fit' }, GLOVE = { tex: 'brute_glove', uv: [0, 0, 1.5, 1] }, INK = 0x1e1026, THREAD = 0xffe9b8, IRON = { tex: 'metal', color: 0x6a6484 };
-const stitches = (g, a, b, n, s = .05) => { for (let i = 0; i < n; i++) { const t = (i + .5) / n, p = a.map((x, k) => lerp(x, b[k], t)), d = Math.atan2(b[1] - a[1], b[0] - a[0]); g.box({ size: [.014, s, .014], at: p, rot: [0, 0, d + (i % 2 ? .25 : -.2)], color: THREAD }); } };
-function fist(g, s) { // fingers to -Z, thumb to the inside
-  pebble(g, [.2, .17, .2], [0, 0, -.02], GLOVE, { R: 6, S: 8, e: .75 }); for (let i = 0; i < 4; i++) { pebble(g, [.052, .075, .09], [(i - 1.5) * .095, .03, -.2], GLOVE, { R: 4, S: 6, e: .8 }); g.box({ size: [.012, .1, .02], at: [(i - 1.5) * .095 + .047, .04, -.225], color: 0x7a4010 }); }
-  pebble(g, [.06, .06, .12], [-s * .2, -.03, -.1], GLOVE, { R: 4, S: 6 }); g.cyl({ r: .17, r2: .2, h: .16, at: [0, 0, .2], rot: [Math.PI / 2, 0, 0], seg: 8, tex: 'brute_glove', color: 0xffd8a0 }); g.cyl({ r: .205, h: .05, at: [0, 0, .27], rot: [Math.PI / 2, 0, 0], seg: 8, color: 0xc22f3c });
-  g.box({ size: [.17, .012, .15], at: [0, .165, -.02], ...PATCH });
-}
+const COATS = [0xffffff, 0xd08a70, 0x8aa0b8, 0xb8a060, 0x9a7aa8, 0x7a9a78], fur = (i) => ({ ...F.FUR, color: COATS[i % 6] });
 export class Brute {
   constructor({ first = false } = {}) {
     this.first = first; this.object = new THREE.Group(); const R = this.rig = new Rig(); this.t = Math.random() * 9; this.step = 0; this.jaw = .15; this.lean = 0; this.stunned = 0; this.was = v3(); this.fresh = true; this.sp = 0;
     const body = this.body = R.part(null, [0, .62, 0]); if (!first) {
-      this.torso = R.part(body, [0, 0, 0], (g) => {
-        pebble(g, [.47, .42, .42], [0, .2, .04], HIDE, { R: 8, S: 10, e: .85 }); pebble(g, [.72, .4, .5], [0, .72, .12], HIDE, { R: 8, S: 12, e: .8 });                               // belly, then the great shoulders
-        g.box({ size: [.42, .4, .02], at: [-.06, .22, -.375], rot: [.06, .06, .05], ...PATCH }); stitches(g, [.2, .02, -.37], [.26, .46, -.36], 7); stitches(g, [-.5, .86, -.25], [.34, .92, -.31], 12);
-        g.box({ size: [.3, .24, .02], at: [.44, .74, -.235], rot: [.05, -.62, -.1], ...PATCH });
-        g.box({ size: [.74, .1, .06], at: [0, -.1, -.3], tex: 'leather', color: 0x8a3a30 }); g.box({ size: [.18, .16, .05], at: [0, -.1, -.35], tex: 'metal', color: 0xffc848 });     // the strongman's belt
-        g.cyl({ r: .3, h: .66, at: [0, .74, .5], rot: [0, 0, Math.PI / 2], seg: 10, ...IRON }); for (const x of [-.24, 0, .24]) g.cyl({ r: .315, h: .05, at: [x, .74, .5], rot: [0, 0, Math.PI / 2], seg: 10, tex: 'metal', color: 0xd08a30 });
-        for (const s of [-1, 1]) { g.cyl({ r: .075, r2: .09, h: .5, at: [s * .2, 1, .5], rot: [.18, 0, -s * .14], base: true, seg: 7, tex: 'metal', color: 0x4f4a66 }); g.cyl({ r: .11, h: .07, at: [s * .265, 1.46, .585], rot: [.18, 0, -s * .14], seg: 7, tex: 'metal', color: 0xe0523a }); }
-        g.box({ size: [.2, .13, .02], at: [0, .74, .815], color: 0xff7a2a, mat: { glow: 1 } }); for (const x of [-.06, 0, .06]) g.box({ size: [.02, .15, .03], at: [x, .74, .82], color: INK });
+      this.torso = R.part(body, [0, 0, 0], (g) => { // lumps that were backs, bellies and shoulders, with the seams still wet
+        const L = [[.42, .4, .4, 0, .2, .06], [.4, .36, .42, -.36, .72, .1], [.42, .38, .42, .36, .74, .12], [.44, .36, .4, 0, .92, .2], [.3, .3, .3, -.3, .3, .3], [.32, .32, .3, .3, .34, .28], [.3, .26, .28, .02, .56, -.2]]; L.forEach(([a, b, c, x, y, z], i) => pebble(g, [a, b, c], [x, y, z], fur(i), { R: 8, S: 12, e: .92 }));
+        for (const [x0, y0, z0, x1, y1, z1] of [[-.02, .5, -.4, -.05, 1.1, -.12], [-.3, .52, -.3, .3, .5, -.32], [.04, 1.2, 0, .02, 1.1, .5]]) { g.tube({ path: [[x0, y0, z0], [(x0 + x1) / 2 + .04, (y0 + y1) / 2, (z0 + z1) / 2 - .04], [x1, y1, z1]], r: .035, seg: 6, color: 0x6a1a1c }); for (let i = 0; i < 6; i++) { const k = i / 5; g.box({ size: [.13, .012, .012], at: [lerp(x0, x1, k), lerp(y0, y1, k), lerp(z0, z1, k) - .05], rot: [0, 0, i % 2 ? .5 : -.4], color: 0x1c1210 }); } }
+        for (let i = 0; i < 5; i++) { const s = i % 2 ? 1 : -1; g.at([s * (.2 + i * .05), .95 - i * .12, .38 + i * .02], [-.9 + i * .2, s * (2.4 - i * .2), 0], () => { F.limb(g, .3, .045); g.at([0, 0, -.32], [-.3, 0, 0], () => F.hand(g, s, .8, .55)); }); } gib(g, 'ribcage', [-.34, .34, -.14], .34, { rot: [.2, .9, .3] }); gib(g, 'organ', [.2, .12, -.32], .22);
+        for (const s of [-1, 1]) g.tube({ path: [[s * .1, 0, .3], [s * .3, -.2, .5], [s * .5, -.35, .75], [s * .45, -.3, 1]], r: .035, seg: 5, tex: 'eld_fur' });
       });
-      this.key = R.part(body, [0, .32, .5], (g) => { g.cyl({ r: .03, h: .26, at: [0, 0, .12], rot: [Math.PI / 2, 0, 0], seg: 6, tex: 'metal', color: 0xffc848 }); for (const s of [-1, 1]) g.box({ size: [.2, .15, .04], at: [s * .13, 0, .25], tex: 'metal', color: 0xffc848 }); });
-      const head = this.head = R.part(body, [0, .74, -.36], (g) => {
-        pebble(g, [.25, .22, .23], [0, .04, 0], HIDE, { R: 8, S: 10, e: .8 }); g.box({ size: [.5, .09, .16], at: [0, .15, -.14], rot: [.3, 0, 0], tex: 'brute_hide', uvm: .5, color: 0xd8b0e0, taper: [.8, .7] });
-        pebble(g, [.115, .115, .05], [-.115, .055, -.2], { tex: 'metal', uv: [0, 0, 1, 1], color: 0x6a6484 }, { R: 4, S: 8 }); g.box({ size: [.13, .13, .02], at: [-.115, .055, -.248], color: 0xffd23a, mat: { glow: 1 } }); g.box({ size: [.045, .075, .012], at: [-.105, .045, -.262], color: INK });  // one lamp
-        g.cyl({ r: .075, h: .03, at: [.12, .05, -.225], rot: [Math.PI / 2, 0, 0], seg: 8, color: 0xf2f0e0 }); for (const r of [.78, -.78]) g.box({ size: [.11, .018, .014], at: [.12, .05, -.246], rot: [0, 0, r], color: 0xb0263a });                                                    // one button
-        for (const s of [-1, 1]) g.box({ size: [.1, .13, .05], at: [s * .24, .2, .02], rot: [0, 0, -s * .5], tex: 'brute_hide', uvm: .3, taper: [.4, .6] }); for (let i = 0; i < 6; i++) g.box({ size: [.05, .062, .03], at: [(i - 2.5) * .062, -.075, -.21 - (i > 0 && i < 5 ? .02 : 0)], color: i % 3 === 1 ? 0xffc848 : 0xfff4d8, taper: [1.1, 1] });
-      });
-      this.jawJ = R.part(head, [0, -.08, .02], (g) => { pebble(g, [.23, .1, .21], [0, -.05, -.06], HIDE, { R: 6, S: 8, e: .8 }); g.box({ size: [.36, .02, .24], at: [0, .035, -.1], color: 0x5a1430 }); for (let i = 0; i < 5; i++) g.box({ size: [.052, .075, .03], at: [(i - 2) * .068, .06, -.235], color: i === 3 ? 0xffc848 : 0xfff4d8, taper: [.8, .8] }); });
+      this.key = R.part(body, [0, 0, 0]); // the other faces: each looks round by itself
+      this.faces = [[-.5, .92, -.2, .7, 1], [.55, .66, -.22, -.8, .9], [-.16, .34, -.42, .15, .95], [.3, 1.16, .02, -.4, .8], [-.62, .5, .2, 1.7, .8], [.2, .2, -.36, -.2, .7]].map(([x, y, z, ry, k], i) => { const J = R.part(body, [x, y, z], (g) => F.face(g, k, COATS[(i + 1) % 6])); J.rotation.order = 'YXZ'; J.ry = ry; return J; });
+      const head = this.head = R.part(body, [0, .86, -.42], (g) => { F.skull(g, 1, 1.05); F.eye(g, [0, .34, -.25], .06, 1, [0, -.1]); });
+      this.jawJ = R.part(head, [0, 0, .06], (g) => g.at([0, 0, -.06], [0, 0, 0], () => F.jaw(g, 1, 1.05)));
       this.stars = [0, 1, 2, 3].map(() => R.part(head, [0, 0, 0], (g) => { for (const r of [0, .78]) g.box({ size: [.09, .09, .02], rot: [0, 0, r], color: 0xffe14a, mat: { glow: 1 } }); }));
-      this.feet = [-1, 1].map((s) => R.part(null, [s * .25, 0, 0], (g) => { pebble(g, [.17, .13, .25], [0, .12, -.05], { tex: 'leather', uv: [0, 0, 1, 1], color: 0xa8443a }, { R: 6, S: 8, e: .7 }); g.box({ size: [.33, .05, .5], at: [0, .025, -.05], tex: 'rubber', color: 0x3a3048 }); g.cyl({ r: .13, r2: .17, h: .4, at: [0, .2, .02], base: true, seg: 8, tex: 'brute_hide', uvm: .5 }); g.box({ size: [.2, .03, .02], at: [0, .2, -.27], color: THREAD }); }));
+      this.feet = [-1, 1].map((s) => R.part(null, [s * .25, 0, 0], (g) => { g.at([0, .07, .06], [-.1, 0, 0], () => F.hand(g, s, 1.7, .7)); g.at([0, .1, .05], [-Math.PI / 2, 0, 0], () => sausage(g, [[-.42, .13], [-.2, .16], [0, .09]], fur(s + 2), 9)); }));
     }
-    this.arms = [-1, 1].map((s) => ({ s, up: R.part(null, [0, 0, 0], (g) => { g.at([0, 0, -.31], [-Math.PI / 2, 0, 0], () => g.lathe({ profile: [[.2, -.36], [.23, -.18], [.17, .08], [.13, .33]], seg: 8, tex: 'brute_hide', uvm: .6 })); if (!first) g.box({ size: [.2, .02, .2], at: [0, .2, -.16], ...PATCH }); }),
-      fore: R.part(null, [0, 0, 0], (g) => { for (let i = 0; i < 6; i++) g.at([0, 0, -.05 - i * .105], [-Math.PI / 2, 0, 0], () => g.lathe({ profile: [[.1, -.05], [.145, 0], [.1, .05]], seg: 8, tex: 'rubber', color: i % 2 ? 0x4a3f6a : 0x5e5088 })); }), fist: R.part(null, [0, 0, 0], (g) => fist(g, s)), at: v3() }));
+    // two arms, each plaited from three: the hands that were left over hold on to the wrist
+    const plait = (g, len, r, n) => { for (let k = 0; k < 3; k++) { const P = Array.from({ length: 7 }, (_, i) => { const t = i / 6, a = k * TAU / 3 + t * n; return [Math.cos(a) * r * .55, Math.sin(a) * r * .55, .04 - t * (len + .06)]; }); g.tube({ path: P, r: r * .62, seg: 7, tex: 'eld_fur', color: COATS[k + 1] }); } };
+    this.arms = [-1, 1].map((s) => ({ s, up: R.part(null, [0, 0, 0], (g) => { plait(g, .62, .17, 2.4); if (!first) pebble(g, [.24, .22, .26], [0, 0, 0], fur(s + 1), { R: 7, S: 10 }); }), fore: R.part(null, [0, 0, 0], (g) => { plait(g, .62, .15, 3.4); pebble(g, [.15, .15, .15], [0, 0, 0], fur(3), { R: 6, S: 8 }); for (let i = 0; i < 2; i++) g.at([(i ? .1 : -.1), .05, -.3], [-.2, i ? .3 : -.3, i * 2], () => F.hand(g, s, .7, .5)); }), fist: R.part(null, [0, 0, 0], (g) => { F.hand(g, s, 2.3, .85); F.eye(g, [0, .1, -.06], .045, 1); }), at: v3() }));
     R.bake(); this.object.add(R.object); if (first) for (const m of R.object.children) m.frustumCulled = false;
   }
   dispose() { this.rig.dispose(); this.object.removeFromParent(); }
@@ -48,7 +39,7 @@ export class Brute {
     const old = this.step; this.step += this.sp * dt / 1.5; const beat = Math.floor(this.step * 2) !== Math.floor(old * 2) && this.sp > .7; this.stepped = beat; const run = clamp(this.sp / 5, 0, 1.4), ch = act.charge ?? 0, st = act.stun ?? 0; this.lean += (run * .16 + ch * .42 - st * .2 - this.lean) * Math.min(1, dt * 7); const a = this.step * TAU, breath = Math.sin(this.t * 1.7) * .012;
     const B = this.body; B.position.set(0, .62 + Math.abs(Math.sin(a)) * .06 * run + breath, 0); B.rotation.set(-this.lean, yaw, Math.sin(a) * .05 * run + st * Math.sin(this.t * 5) * .1);
     if (!this.first) {
-      this.torso.scale.set(1 + breath, 1 - breath * .6, 1 + breath * 1.5); this.key.rotation.z += dt * (1.2 + this.sp * 1.1 + ch * 9); this.head.rotation.set(pitch * .6 + this.lean * .8 + st * .4, st * Math.sin(this.t * 6) * .5 + Math.sin(this.t * .7) * .06, st * Math.sin(this.t * 4.3) * .4);
+      this.torso.scale.set(1 + breath, 1 - breath * .6, 1 + breath * 1.5); this.faces.forEach((J, i) => { const q = this.t * (.5 + i * .13) + i * 2; J.rotation.set(Math.sin(q * 1.3) * .22 - ch * .3, J.ry + Math.sin(q) * .4 + (Math.sin(q * 3.1) > .96 ? .3 : 0), Math.sin(q * .7) * .3); const b2 = 1 + Math.sin(this.t * 3 + i * 1.9) * .03 + ch * .08; J.scale.set(b2, b2, b2); }); this.head.rotation.set(pitch * .6 + this.lean * .8 + st * .4, st * Math.sin(this.t * 6) * .5 + Math.sin(this.t * .7) * .06, st * Math.sin(this.t * 4.3) * .4);
       const j = Math.max(act.jaw ?? 0, ch * .8, st * .45, .1 + Math.max(0, Math.sin(this.t * 1.7)) * .08); this.jaw += (j - this.jaw) * Math.min(1, dt * 12); this.jawJ.rotation.x = -this.jaw * .75;
       this.stars.forEach((s, i) => { s.visible = st > .1; const q = this.t * 5 + i * TAU / 4; s.position.set(Math.sin(q) * .34, .38 + Math.sin(q * 2) * .03, Math.cos(q) * .34); s.rotation.y = q * 2; });
       this.feet.forEach((f, i) => { const q = a + i * Math.PI, z = Math.cos(q) * .36 * Math.min(1, run * 1.3), y = Math.max(0, -Math.sin(q)) * .24 * Math.min(1, run * 1.4), dir = sp > .3 ? Math.atan2(-pose.vel.x, -pose.vel.z) : yaw, X = (i ? .27 : -.27); f.position.set(X * Math.cos(yaw) - z * Math.sin(dir), y, -X * Math.sin(yaw) - z * Math.cos(dir)); f.rotation.set(y * -1.4, yaw, 0); });
