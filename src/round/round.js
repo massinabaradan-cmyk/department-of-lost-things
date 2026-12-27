@@ -171,7 +171,7 @@ class Round {
   }
   // ------------------------------------------------------------ every frame
   update(dt) {
-    this.fade.update(dt); this.red.update(dt); const s = this.state; if (!G.level || !G.playing) return; if (s.phase !== 'lobby' && !this.ride && !(s.phase === 'prep' && !this.settled && this.host)) s.t = Math.max(0, s.t - dt); if (!this.host && s.gate >= 0) s.gate = Math.min(GATE, s.gate + dt); if (this.host) this.hostUpdate(dt); if (this.alarm && (this.alarm.t -= dt) <= 0) this.alarm = null;
+    this.fade.update(dt); this.red.update(dt); const s = this.state; if (!G.level || !G.playing || G.paused) return; if (s.phase !== 'lobby' && !this.ride && !(s.phase === 'prep' && !this.settled && this.host)) s.t = Math.max(0, s.t - dt); if (!this.host && s.gate >= 0) s.gate = Math.min(GATE, s.gate + dt); if (this.host) this.hostUpdate(dt); if (this.alarm && (this.alarm.t -= dt) <= 0) this.alarm = null;
     if (!this.host || !G.net?.online) this.ai.update(dt); if (this.iAmMonster && !this.ride) this.hunt(dt); else { this.charge = this.swing = null; }
     if (this.live && this.canWork && s.gate >= 1 && G.level.exit && !this.asked && G.level.free?.(G.player.head)) { this.asked = true; setTimeout(() => { this.asked = false; }, 700); if (!this.ask('flee')) this.fled(this.me); }
     this.updateFalls(dt); this.drawMonster(dt); updatePuffs(dt); this.shake = Math.max(0, this.shake - dt * 1.9); const j = this.shake * this.shake * .09; G.player.roll = G.xr ? 0 : j * Math.sin(G.time * 63); G.player.jolt = G.xr ? 0 : j * Math.sin(G.time * 51 + 1);

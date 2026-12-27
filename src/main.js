@@ -20,7 +20,7 @@ async function boot() {
   // optional systems: each module exports install(G) and may add G.<name> plus an update(dt)
   for (const [name, load] of SYSTEMS) { if (name === 'net' && window.LOST_SOLO) continue; try { const m = await load(); const s = await m.install?.(G); if (s) { G[name] = s; if (s.update) G.systems.push(s); } } catch (e) { console.error(`system ${name} failed to start`, e); } }
   G.engine.start((dt) => {
-    if (G.level && G.playing) { G.player.update(dt); G.physics.step(dt); G.interact.update(dt); G.level.update(G.time, dt); }
+    if (G.level && G.playing && G.paused) { G.player.update(dt); G.interact.update(dt); } else if (G.level && G.playing) { G.player.update(dt); G.physics.step(dt); G.interact.update(dt); G.level.update(G.time, dt); }
     for (const s of G.systems) s.update(dt);
     G.scene.updateMatrixWorld(); G.lights.update(G.player.head, G.time); G.engine.clearTo(U.uFogCol.value, G.level?.env.sky ? 1 : .22);
   });
@@ -35,6 +35,6 @@ G.others = () => [...(G.net?.peers ? [...G.net.peers].filter(([, p]) => p.head &
 G.noise = (pos, loud = .5, by = null) => G.events.emit('noise', { pos: pos.clone?.() ?? new THREE.Vector3(...pos), loud, by });
 const SYSTEMS = [
   ['audio', () => import('./audio/audio.js')], ['save', () => import('./game/save.js')], ['avatars', () => import('./player/avatar.js')], ['net', () => import('./net/net.js')],
-  ['game', () => import('./round/round.js')], ['ui', () => import('./ui/ui.js')], ['menu', () => import('./ui/menu.js')],
+  ['game', () => import('./round/round.js')], ['ui', () => import('./ui/ui.js')], ['vrmenu', () => import('./ui/vrmenu.js')], ['menu', () => import('./ui/menu.js')],
 ];
 boot().catch((e) => { console.error(e); window.LOST_ERROR = String(e?.stack ?? e); document.getElementById('ui').innerHTML = '<p style="padding:2rem;max-width:40rem">Climbonkey could not start. Your browser may be missing WebGL 2 or WebAssembly.</p>'; });

@@ -10,6 +10,7 @@ A round-based multiplayer horror game for headset browsers, mouse and keyboard. 
 | Climb | walk into a wall with knots or nets and hold W | grip and pull |
 | Machines | E, or hold the left button on wheels | your hands |
 | As the Brute | left click swings, right click charges | hit with a closed fist, A or X charges |
+| Menu | Escape | B or Y |
 | Your list | Tab | your left wrist |
 
 One map (the Glove Works), eight machines and breakers, one playable monster (the Brute). It is a horror game with cartoon-monkey gore; Settings can turn that into ink and stuffing. The Mimic, the Stalker and the Crawler are not built yet.

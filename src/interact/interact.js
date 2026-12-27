@@ -34,7 +34,7 @@ export class Interact {
 
   // ------------------------------------------------------------ hands
   update(dt) {
-    if (this.idle) { this.seen = this.seenPoke = null; for (const i of [0, 1]) if (this.hold[i]) this.release(i, true); } else { if (G.xr) for (let i = 0; i < 2; i++) this.updateXRHand(i, dt); else this.updateDesktop(dt); for (const p of [...this.pokables]) this.poke(p); }
+    if (this.idle) { this.seen = this.seenPoke = null; for (const i of [0, 1]) if (this.hold[i]) this.release(i, true); for (const p of [...this.pokables]) if (p.menu) this.poke(p); } else { if (G.xr) for (let i = 0; i < 2; i++) this.updateXRHand(i, dt); else this.updateDesktop(dt); for (const p of [...this.pokables]) this.poke(p); }
     for (const m of [...this.mechs.values()]) m.update(dt);
     for (const it of this.items.values()) { it.read(); if (it.remote && !it.mine) it.remote(dt); it.object.position.copy(it.pos); it.object.quaternion.copy(it.quat); it.tick?.(it, dt); if (it.pos.y < (G.level?.killY ?? -30)) { const s = it.home ?? G.player.safe; it.body.setLinvel({ x: 0, y: 0, z: 0 }, true); it.setPose({ x: s.x, y: s.y + .3, z: s.z }); } }
   }
