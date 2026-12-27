@@ -7,6 +7,7 @@ import { Rig, clamp, lerp } from '../creatures/rig.js';
 import { pebble, sausage } from '../player/sculpt.js';
 import { gib } from '../render/gore.js';
 import * as F from './flesh.js';
+import { twist } from './paul.js';
 const v3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), FWD = v3(0, 0, -1), TAU = Math.PI * 2;
 export const BRUTE_EYE = 1.24;
 const COATS = [0xffffff, 0xd08a70, 0x8aa0b8, 0xb8a060, 0x9a7aa8, 0x7a9a78], fur = (i) => ({ ...F.FUR, color: COATS[i % 6] });
@@ -36,10 +37,14 @@ export class Brute {
   /** pose = { head, quat, vel, hands }, act = { charge: 0..1, stun: 0..1, jaw } */
   update(pose, dt, act = {}) {
     this.t += dt; const e = E.setFromQuaternion(pose.quat, 'YXZ'), yaw = e.y, pitch = clamp(e.x, -.7, .7), O = this.object.position.copy(pose.head); O.y -= BRUTE_EYE; const sp = Math.hypot(pose.vel?.x ?? 0, pose.vel?.z ?? 0); this.sp += (sp - this.sp) * Math.min(1, dt * 8);
-    const old = this.step; this.step += this.sp * dt / 1.5; const beat = Math.floor(this.step * 2) !== Math.floor(old * 2) && this.sp > .7; this.stepped = beat; const run = clamp(this.sp / 5, 0, 1.4), ch = act.charge ?? 0, st = act.stun ?? 0; this.lean += (run * .16 + ch * .42 - st * .2 - this.lean) * Math.min(1, dt * 7); const a = this.step * TAU, breath = Math.sin(this.t * 1.7) * .012;
-    const B = this.body; B.position.set(0, .62 + Math.abs(Math.sin(a)) * .06 * run + breath, 0); B.rotation.set(-this.lean, yaw, Math.sin(a) * .05 * run + st * Math.sin(this.t * 5) * .1);
+    const old = this.step; this.step += this.sp * dt / 1.5; const beat = Math.floor(this.step * 2) !== Math.floor(old * 2) && this.sp > .7; this.stepped = beat; const run = clamp(this.sp / 5, 0, 1.4), ch = act.charge ?? 0, st = act.stun ?? 0; const hs = pose.hands, mid = -((hs[0].pos.x + hs[1].pos.x) / 2 - pose.head.x) * Math.sin(yaw) - ((hs[0].pos.z + hs[1].pos.z) / 2 - pose.head.z) * Math.cos(yaw), rear = clamp((Math.min(hs[0].pos.y, hs[1].pos.y) - O.y - .55) * 1.4, 0, .42); // both fists up: it rears
+    this.lean += (run * .16 + ch * .42 - st * .2 - rear + clamp((mid - .45) * .55, -.22, .3) * Math.min(1, run * 1.5) - this.lean) * Math.min(1, dt * 7); const a = this.step * TAU, breath = Math.sin(this.t * 1.7) * .012;
+    const turned = twist(pose, O, yaw, this, dt), H2 = pose.hands, low = clamp((H2[1].pos.y - H2[0].pos.y) * .22, -.3, .3); this.roll = (this.roll ?? 0) + (low - (this.roll ?? 0)) * Math.min(1, dt * 10);
+    // every step lands: the weight sinks, and what grows on it goes on for a moment
+    if (beat) this.jv = (this.jv ?? 0) - 1.5 * Math.min(1.2, run); this.jv = (this.jv ?? 0) * Math.exp(-7 * dt) - (this.jig ?? 0) * 420 * dt; this.jig = clamp((this.jig ?? 0) + this.jv * dt, -.12, .12); const jig = this.jig;
+    const B = this.body; B.position.set(0, .62 + Math.abs(Math.sin(a)) * .09 * run + breath + rear * .3 + jig * .6, 0); B.rotation.set(-this.lean + jig * 1.2, yaw + turned, this.roll + Math.sin(a) * .05 * run + st * Math.sin(this.t * 5) * .1);
     if (!this.first) {
-      this.torso.scale.set(1 + breath, 1 - breath * .6, 1 + breath * 1.5); this.faces.forEach((J, i) => { const q = this.t * (.5 + i * .13) + i * 2; J.rotation.set(Math.sin(q * 1.3) * .22 - ch * .3, J.ry + Math.sin(q) * .4 + (Math.sin(q * 3.1) > .96 ? .3 : 0), Math.sin(q * .7) * .3); const b2 = 1 + Math.sin(this.t * 3 + i * 1.9) * .03 + ch * .08; J.scale.set(b2, b2, b2); }); this.head.rotation.set(pitch * .6 + this.lean * .8 + st * .4, st * Math.sin(this.t * 6) * .5 + Math.sin(this.t * .7) * .06, st * Math.sin(this.t * 4.3) * .4);
+      this.torso.scale.set(1 + breath - jig * .5, 1 - breath * .6 + jig, 1 + breath * 1.5 - jig * .4); this.faces.forEach((J, i) => { const q = this.t * (.5 + i * .13) + i * 2; J.rotation.set(Math.sin(q * 1.3) * .22 - ch * .3, J.ry + Math.sin(q) * .4 + (Math.sin(q * 3.1) > .96 ? .3 : 0), Math.sin(q * .7) * .3); const b2 = 1 + Math.sin(this.t * 3 + i * 1.9) * .03 + ch * .08; J.scale.set(b2, b2 * (1 + jig * 1.6), b2); J.rotation.x -= jig * (2 + i % 3); }); this.head.rotation.set(pitch * .6 + this.lean * .8 - jig * 1.5 + st * .4, -turned * .85 + st * Math.sin(this.t * 6) * .5 + Math.sin(this.t * .7) * .06, st * Math.sin(this.t * 4.3) * .4);
       const j = Math.max(act.jaw ?? 0, ch * .8, st * .45, .1 + Math.max(0, Math.sin(this.t * 1.7)) * .08); this.jaw += (j - this.jaw) * Math.min(1, dt * 12); this.jawJ.rotation.x = -this.jaw * .75;
       this.stars.forEach((s, i) => { s.visible = st > .1; const q = this.t * 5 + i * TAU / 4; s.position.set(Math.sin(q) * .34, .38 + Math.sin(q * 2) * .03, Math.cos(q) * .34); s.rotation.y = q * 2; });
       this.feet.forEach((f, i) => { const q = a + i * Math.PI, z = Math.cos(q) * .36 * Math.min(1, run * 1.3), y = Math.max(0, -Math.sin(q)) * .24 * Math.min(1, run * 1.4), dir = sp > .3 ? Math.atan2(-pose.vel.x, -pose.vel.z) : yaw, X = (i ? .27 : -.27); f.position.set(X * Math.cos(yaw) - z * Math.sin(dir), y, -X * Math.sin(yaw) - z * Math.cos(dir)); f.rotation.set(y * -1.4, yaw, 0); });
